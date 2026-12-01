@@ -20,7 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   save and two variants, has a card with nothing but its 10-foot burst.
   Placing the burst raises a hidden zone where the map decays: it blurs,
   drains to a dusky violet grey and darkens, in patches that creep slowly,
-  within a faint violet rim. When a creature moves into it — passing through
+  within a faint violet rim. On the ground in it, under the tokens, lies
+  JB2A's dark violet portal, its ring at the zone's edge, fading in and out
+  with the zone and growing with it; it needs
+  `ASSETS/Animations/Generic/Portals/Portal_Dark_Purple_H_400x400.webm`
+  copied from JB2A (Patreon). When a creature moves into it — passing through
   included — or begins its turn in it, the caster's owners and the GM get a
   card with a damage button: 8d6 void, a die more per rank above 6, force for
   creatures void does not harm. It rolls as any PF2e damage does, through

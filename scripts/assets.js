@@ -39,6 +39,12 @@ export const ASSETS = {
     destroy: STONE_COLLAPSE
   },
 
+  awakenEntropy: {
+    // JB2A (Patreon), Generic/Portals: a portal seen from above — a dark
+    // core in a glowing violet ring with flares round its edge — looped.
+    portal: "ASSETS/Animations/Generic/Portals/Portal_Dark_Purple_H_400x400.webm"
+  },
+
   // JB2A draws its art at 200 pixels per 5-foot square. That is the scale of
   // the files themselves and has nothing to do with the grid of any scene:
   // Sequencer maps each file onto whatever grid the scene uses.

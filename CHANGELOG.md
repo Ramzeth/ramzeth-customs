@@ -20,9 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   save and two variants, has a card with nothing but its 10-foot burst.
   Placing the burst raises a hidden zone where the map decays: it blurs,
   drains to a dusky violet grey and darkens, in patches that creep slowly,
-  within a faint violet rim. On the ground in it, under the tokens, lies
-  JB2A's dark violet portal, its ring at the zone's edge, fading in and out
-  with the zone and growing with it; it needs
+  within a faint violet rim. On the ground in it, under the tokens and
+  leaving their borders, bars and names alone, lies JB2A's dark violet
+  portal, its ring at the zone's edge, fading in and out with the zone and
+  growing with it; it needs
   `ASSETS/Animations/Generic/Portals/Portal_Dark_Purple_H_400x400.webm`
   copied from JB2A (Patreon). When a creature moves into it — passing through
   included — or begins its turn in it, the caster's owners and the GM get a
@@ -37,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   zone darkens further towards the void, easing to its new size. The caster gets the spell's effect for its minute;
   when it ends or lapses the zone goes, and removing the zone ends the
   effect.
+- Region videos (`scripts/lib/region-video.js`): a looping video drawn on the
+  ground of a circular region by each client, between tiles and tokens,
+  following the region as it grows and fading in and out with it.
 - Spell zones (`scripts/lib/region-events.js`): a region behavior type of the
   module's own, through which a spell's region hears Foundry's region events
   — a token moving in, a turn beginning in it — on the designated GM's

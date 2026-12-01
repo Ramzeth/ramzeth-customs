@@ -16,8 +16,8 @@
 //   from everyone, where the map blurs, fades and darkens as if decaying
 //   (ENTROPY_SHADER below, drawn by lib/region-shader.js), more with each
 //   step the spell grows. On the ground in it lies a portal of violet energy
-//   round a dark core, the spell's own picture — JB2A's, played and kept by
-//   Sequencer under the tokens — its ring at the zone's edge, growing with
+//   round a dark core, the spell's own picture — JB2A's, drawn under the
+//   tokens by lib/region-video.js — its ring at the zone's edge, growing with
 //   it. The template is not kept, because a target helper set to remove
 //   templates after picking targets would take the spell down with it.
 // - The zone hears through Foundry's own region events (lib/region-events.js)
@@ -48,6 +48,7 @@ import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { registerZone, zoneBehavior } from "../lib/region-events.js";
 import { registerRegionShader } from "../lib/region-shader.js";
+import { registerRegionVideo } from "../lib/region-video.js";
 import { onSustain } from "../lib/sustain.js";
 
 const SPELL_SLUG = "awaken-entropy";
@@ -70,11 +71,10 @@ const MAX_STAGE = DICE.length - 1;
 
 // The portal's ring reaches this share of its file's frame across, measured
 // on the file; the flares round it reach past. The file is drawn so that the
-// ring meets the zone's edge. It fades in and out over PORTAL_FADE_MS, and
-// grows with the zone over PORTAL_GROW_MS, the time the shader eases over.
+// ring meets the zone's edge, and half see-through, so the map shows through
+// its dark core.
 const PORTAL_RING = 0.8;
-const PORTAL_FADE_MS = 1500;
-const PORTAL_GROW_MS = 1500;
+const PORTAL_OPACITY = 0.6;
 
 // What the zone looks like: the map decaying. It blurs, its colour drains
 // towards a dusky violet grey, and it darkens — not evenly, but in patches
@@ -182,6 +182,7 @@ export function registerAwakenEntropy() {
     uniforms: { ...ENTROPY_LOOK, stage: 0 },
     uniformsFor: (region) => ({ stage: fieldOf(region)?.stage ?? 0 })
   });
+  registerRegionVideo({ test: isField, src: ASSETS.awakenEntropy.portal, share: PORTAL_RING, opacity: PORTAL_OPACITY });
   registerZone(ZONE, {
     tokenMoveIn: (event, region) => strike(region, event.data.token, "enters"),
     tokenTurnStart: (event, region) => strike(region, event.data.token, "begins its turn in", event.data.combat)
@@ -191,7 +192,7 @@ export function registerAwakenEntropy() {
   Hooks.on("deleteRegion", onFieldDeleted);
   Hooks.on("deleteItem", onSpellEffectDeleted);
   Hooks.on("updateCombat", onCombatUpdated);
-  Hooks.on("canvasReady", sweepPortals);
+  Hooks.on("canvasReady", sweepOldPortals);
   Hooks.on("renderChatMessageHTML", markRolledCard);
   Hooks.on("preCreateChatMessage", onDamageCreating);
   Hooks.on("createChatMessage", onDamagePosted);
@@ -262,7 +263,7 @@ async function castField(template) {
   const stage = earlier.length ? fieldOf(earlier[0]).stage : 0;
   if (earlier.length) await scene.deleteEmbeddedDocuments("Region", earlier.map((f) => f.id), { [ENDING]: true });
 
-  const [zone] = await scene.createEmbeddedDocuments("Region", [{
+  await scene.createEmbeddedDocuments("Region", [{
     name: FIELD_NAME,
     color: FIELD_COLOR,
     shapes: [{ type: "circle", x: shape.x, y: shape.y, radius: shape.radius * (stage + 1), hole: false }],
@@ -285,7 +286,6 @@ async function castField(template) {
     }
   }]);
   await template.delete();
-  if (zone) showPortal(zone).catch(report);
 
   // The spell's origin on the effect is what PF2e Auto Action Tracker looks
   // for when the spell is let lapse: it deletes the effect, and the zone goes
@@ -484,13 +484,11 @@ async function grow(region) {
 
   const stage = field.stage + 1;
   const shape = region.shapes[0];
-  const from = shape.radius;
   await region.update({
     shapes: [{ type: "circle", x: shape.x, y: shape.y, radius: field.baseRadius * (stage + 1), hole: false }],
     [`flags.${MOD}.entropy.stage`]: stage,
     [`flags.${MOD}.entropy.grownTurn`]: turn
   });
-  showPortal(region, { from }).catch(report);
 
   const caster = field.caster ? fromUuidSync(field.caster) : null;
   const feet = Math.round(field.baseRadius * (stage + 1) / region.parent.grid.size * region.parent.grid.distance);
@@ -525,67 +523,26 @@ function onSpellEffectDeleted(item, options) {
   }
 }
 
-// The zone is gone: whoever it hurt is forgotten, its portal fades, and when
-// it was deleted by hand, the spell is over.
+// The zone is gone: whoever it hurt is forgotten, and when it was deleted by
+// hand, the spell is over.
 function onFieldDeleted(region, options) {
   const field = fieldOf(region);
   if (!field) return;
   for (const key of [...struck.keys()]) if (key.startsWith(`${region.id}.`)) struck.delete(key);
-  if (game.user !== game.users.activeGM) return;
-  endPortal(region.id).catch(report);
-  if (options?.[ENDING]) return;
+  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
   const caster = field.caster ? fromUuidSync(field.caster) : null;
   spellEffect(caster, field.castId)?.delete({ [ENDING]: true }).catch(report);
 }
 
-/* -------------------------------------------- */
-/*  The portal                                  */
-/* -------------------------------------------- */
-
-// The portal is a persistent Sequencer effect, played by the active GM for
-// everyone and kept by Sequencer in the scene, named after its zone. Below
-// the tokens, it lies in the same canvas group the zone's shader is drawn
-// over, and decays with the map.
-function portalName(regionId) {
-  return `${MOD}-entropy-${regionId}`;
-}
-
-// Shows the portal of a zone at the zone's size — fading in when the zone is
-// new; when it has grown from a radius, in place of the one before, growing
-// out of that size.
-async function showPortal(region, { from = null } = {}) {
-  const shape = region.shapes[0];
-  if (!shape?.radius) return;
-  const name = portalName(region.id);
-  if (from) await Sequencer.EffectManager.endEffects({ name, sceneId: region.parent.id });
-  const effect = new Sequence()
-    .effect()
-    .file(ASSETS.awakenEntropy.portal)
-    .name(name)
-    .atLocation({ x: shape.x, y: shape.y })
-    .size((2 * shape.radius) / PORTAL_RING)
-    .belowTokens()
-    .persist()
-    .fadeIn(from ? PORTAL_GROW_MS / 2 : PORTAL_FADE_MS)
-    .fadeOut(PORTAL_FADE_MS);
-  if (from) effect.scaleIn(from / shape.radius, PORTAL_GROW_MS, { ease: "easeInOutCubic" });
-  await effect.play();
-}
-
-async function endPortal(regionId) {
-  await Sequencer.EffectManager.endEffects({ name: portalName(regionId) });
-}
-
-// Portals left on the scene the active GM has just loaded whose zone is gone
-// — deleted while the module was off, say.
-function sweepPortals() {
-  if (game.user !== game.users.activeGM || !canvas.scene) return;
-  const prefix = `${MOD}-entropy-`;
+// Portals an earlier version of the module played as persistent Sequencer
+// effects, named after their zones, are ended on the scene the active GM
+// loads: Sequencer's effects below the tokens erase the tokens' borders, bars
+// and names over them, and the portal is now drawn by lib/region-video.js.
+function sweepOldPortals() {
+  if (game.user !== game.users.activeGM || !canvas.scene || !globalThis.Sequencer) return;
   for (const effect of Sequencer.EffectManager.getEffects({ sceneId: canvas.scene.id })) {
     const name = effect.data?.name ?? "";
-    if (name.startsWith(prefix) && !canvas.scene.regions.has(name.slice(prefix.length))) {
-      Sequencer.EffectManager.endEffects({ name }).catch(report);
-    }
+    if (name.startsWith(`${MOD}-entropy-`)) Sequencer.EffectManager.endEffects({ name }).catch(report);
   }
 }
 

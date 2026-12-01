@@ -69,8 +69,8 @@ const MAX_STAGE = DICE.length - 1;
 // towards a dusky violet grey, and it darkens — not evenly, but in patches
 // that creep slowly across it — easing in from the edge, where a faint violet
 // rim marks the zone on the map. Each stage it grows, the blur widens and the
-// zone darkens further towards the void, until the last is a blurred dark
-// almost black. Nothing in it turns: Stagnate Time's field already swirls.
+// zone darkens and greys further, the map still plain to read through it at
+// the last. Nothing in it turns: Stagnate Time's field already swirls.
 // The shader is given the stage, eased between steps, as it grows.
 const ENTROPY_SHADER = `
 precision highp float;
@@ -157,11 +157,11 @@ void main() {
 // uneven they make it. rim…: the rim's width and strength. tint, deep and
 // glow: the colour the map drains to at first and at the last, and the rim's.
 const ENTROPY_LOOK = {
-  blur: 0.05, blurGrowth: 2.0,
-  drain: 0.85, darken: 0.55, darkGrowth: 0.6,
+  blur: 0.03, blurGrowth: 1.0,
+  drain: 0.8, darken: 0.35, darkGrowth: 0.35,
   patchScale: 1.5, patchSpeed: 0.04, patchStrength: 0.35,
   rimWidth: 0.1, rimGlow: 0.3,
-  tint: [0.75, 0.68, 0.85], deep: [0.35, 0.25, 0.45], glow: [0.55, 0.38, 0.85]
+  tint: [0.8, 0.74, 0.88], deep: [0.62, 0.52, 0.72], glow: [0.55, 0.38, 0.85]
 };
 
 export function registerAwakenEntropy() {
@@ -181,8 +181,10 @@ export function registerAwakenEntropy() {
   Hooks.on("deleteItem", onSpellEffectDeleted);
   Hooks.on("updateCombat", onCombatUpdated);
   Hooks.on("renderChatMessageHTML", markRolledCard);
+  Hooks.on("preCreateChatMessage", onDamageCreating);
   Hooks.on("createChatMessage", onDamagePosted);
-  document.addEventListener("click", onDamageButton);
+  // Capturing, so the press is seen before PF2e acts on it.
+  document.addEventListener("click", onDamagePressed, true);
   return { fields, grow, endSpell };
 }
 
@@ -325,9 +327,13 @@ function takesVoid(actor) {
 
 // The card asking the caster for the damage: to their owners and the GM, with
 // the damage as it stands now — the dice of the zone's present stage, the
-// type for this creature — kept in it for the button.
+// type for this creature. The damage is PF2e's own inline damage roll, shown
+// as a button, so pressing it rolls as any of the caster's spell damage does:
+// through PF2e's damage dialog when the player keeps it on, with the caster's
+// bonuses to spell damage, and the dice rolled by whoever presses it.
 async function askDamage(region, field, token, how) {
   const caster = field.caster ? fromUuidSync(field.caster) : null;
+  const spell = field.spell ? fromUuidSync(field.spell) : null;
   const dice = BASE_DICE + Math.max((field.rank ?? BASE_RANK) - BASE_RANK, 0);
   const die = DICE[Math.min(field.stage ?? 0, MAX_STAGE)];
   const type = takesVoid(token.actor) ? "void" : "force";
@@ -335,14 +341,20 @@ async function askDamage(region, field, token, how) {
   const whisper = game.users
     .filter((u) => u.isGM || (caster && caster.testUserPermission(u, "OWNER")))
     .map((u) => u.id);
+  const traits = (spell?.system?.traits?.value ?? []).join(",");
+  const params = [`${formula}[${type}]`, "domains:spell-damage", `name:${FIELD_NAME}`, traits && `traits:${traits}`];
+  const damage = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+    `@Damage[${params.filter(Boolean).join("|")}]`,
+    { rollData: { actor: caster ?? undefined } }
+  );
   const name = Handlebars.escapeExpression(token.name);
-  const against = field.dc ? `, basic Fortitude DC ${field.dc}` : "";
+  const against = field.dc ? `<p class="rc-entropy-save">Basic Fortitude DC ${field.dc}</p>` : "";
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: caster ?? undefined }),
     whisper,
     content:
       `<p><strong>${name}</strong> ${how} ${FIELD_NAME}.</p>` +
-      `<p><a class="rc-entropy">Roll Damage: ${formula} ${type}${against}</a></p>`,
+      `<div class="rc-entropy-damage">${damage}</div>${against}`,
     flags: {
       [MOD]: {
         entropyStrike: {
@@ -360,83 +372,66 @@ function rolledFor(cardId) {
   return game.messages.find((m) => m.getFlag(MOD, "entropyDamage")?.card === cardId) ?? null;
 }
 
-// Cards whose damage is being rolled on this client.
-const rolling = new Set();
+// The card whose damage button this client pressed last, and when. PF2e
+// rolls the damage, through its dialog, and posts it; the press is held for
+// the message it leads to for this long, which leaves time for the dialog.
+let pressed = null;
+const PRESS_HELD_MS = 120000;
 
-function onDamageButton(event) {
-  const button = event.target?.closest?.("a.rc-entropy");
-  if (!button) return;
-  event.preventDefault();
-  const card = game.messages.get(button.closest("[data-message-id]")?.dataset.messageId);
-  const strike = card?.getFlag(MOD, "entropyStrike");
-  if (!strike) return;
-  const caster = strike.caster ? fromUuidSync(strike.caster) : null;
-  if (!game.user.isGM && !caster?.isOwner) {
-    ui.notifications.warn(`${FIELD_NAME}: the caster rolls this damage.`);
-    return;
-  }
-  if (rolledFor(card.id) || rolling.has(card.id)) {
+// On the client of whoever presses a card's damage button, before PF2e acts
+// on it. A card already rolled is not rolled again.
+function onDamagePressed(event) {
+  const link = event.target?.closest?.(".rc-entropy-damage a.inline-roll");
+  if (!link) return;
+  const card = game.messages.get(link.closest("[data-message-id]")?.dataset.messageId);
+  if (!card?.getFlag(MOD, "entropyStrike")) return;
+  if (rolledFor(card.id)) {
+    event.preventDefault();
+    event.stopPropagation();
     ui.notifications.warn(`${FIELD_NAME}: this damage has been rolled.`);
     return;
   }
-  rolling.add(card.id);
-  rollDamage(card, strike, caster).catch(report).finally(() => rolling.delete(card.id));
+  pressed = { card: card.id, at: Date.now() };
 }
 
-// The damage, rolled for this creature by whoever pressed the card's button
-// and posted as the caster's spell damage, with the creature as its target
-// and the basic Fortitude save it attempts, for PF2e Toolbelt's target helper
-// to offer: the owner rolls the save from the message, and the damage is
-// applied from it as halved, doubled or full. The save lies in the message's
-// flags under the helper's own key, which is the helper's data, not a
-// published interface: should it change, the message is still a plain PF2e
-// damage roll, applied by hand.
-async function rollDamage(card, strike, caster) {
-  const DamageRoll = CONFIG.Dice.rolls.find((R) => R.name === "DamageRoll");
-  if (!DamageRoll) throw new Error("PF2e's damage roll is not available.");
+// Still on that client, as PF2e's damage message is about to be made: it is
+// given the creature as its target and the basic Fortitude save it attempts,
+// for PF2e Toolbelt's target helper to offer — the owner rolls the save from
+// the message, and the damage is applied from it as halved, doubled or full —
+// and tied to its card. The save lies under the helper's own key, which is
+// the helper's data, not a published interface: should it change, the
+// message is still a plain PF2e damage roll, applied by hand.
+function onDamageCreating(message) {
+  if (!pressed || message.flags?.pf2e?.context?.type !== "damage-roll") return;
+  if (!(message.flavor ?? "").includes(FIELD_NAME)) return;
+  const { card: cardId, at } = pressed;
+  pressed = null;
+  if (Date.now() - at > PRESS_HELD_MS) return;
+  const strike = game.messages.get(cardId)?.getFlag(MOD, "entropyStrike");
+  if (!strike) return;
+  const caster = strike.caster ? fromUuidSync(strike.caster) : null;
   const spell = strike.spell ? fromUuidSync(strike.spell) : null;
-  const { formula, type } = strike;
-  const roll = await new DamageRoll(`${formula}[${type}]`).evaluate();
-  const traits = spell?.system?.traits?.value ?? [];
-  const name = Handlebars.escapeExpression(strike.name);
-
-  await roll.toMessage({
-    speaker: ChatMessage.getSpeaker({ actor: caster ?? undefined }),
-    flavor: `<h4 class="action"><strong>${FIELD_NAME}</strong></h4><p>${name} ${strike.how} the entropic zone.</p>`,
+  message.updateSource({
     flags: {
-      pf2e: {
-        context: {
-          type: "damage-roll",
-          sourceType: "save",
-          actor: caster?.id ?? null,
-          domains: ["damage", "spell-damage"],
-          options: spell?.getRollOptions?.("item") ?? [],
-          traits: [...traits, type],
-          notes: [],
-          secret: false,
-          rollMode: "publicroll"
-        },
-        ...(spell ? { origin: { ...spell.getOriginData(), castRank: strike.rank } } : {})
-      },
       "pf2e-toolbelt": {
         targetHelper: {
           targets: [strike.token],
           saveVariants: { null: { dc: strike.dc, basic: true, statistic: "fortitude" } },
           options: ["damaging-effect"],
-          traits,
+          traits: spell?.system?.traits?.value ?? [],
           author: caster?.uuid ?? null,
           item: spell?.uuid ?? null
         }
       },
-      [MOD]: { entropyDamage: { card: card.id, token: strike.token } }
+      [MOD]: { entropyDamage: { card: cardId, token: strike.token } }
     }
-  }, { rollMode: "publicroll" });
+  });
 }
 
 // A card whose damage is rolled shows its button spent.
 function markRolledCard(message, html) {
   if (!message.getFlag(MOD, "entropyStrike") || !rolledFor(message.id)) return;
-  const button = html.querySelector("a.rc-entropy");
+  const button = html.querySelector(".rc-entropy-damage a.inline-roll");
   if (!button) return;
   button.classList.add("disabled");
   button.textContent = "Damage rolled";

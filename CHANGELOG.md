@@ -22,11 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drains to a dusky violet grey and darkens, in patches that creep slowly,
   within a faint violet rim. When a creature moves into it — passing through
   included — or begins its turn in it, the caster's owners and the GM get a
-  card with a button that rolls the damage: 8d6 void, a die more per rank
-  above 6, force for creatures void does not harm. The roll is posted as a
-  damage message with the creature as its target and the basic Fortitude
-  save on it for PF2e Toolbelt's target helper, and the card's button is
-  spent. A creature is hurt once a turn at most in an encounter. Sustaining
+  card with a damage button: 8d6 void, a die more per rank above 6, force for
+  creatures void does not harm. It rolls as any PF2e damage does, through
+  PF2e's damage dialog with the caster's bonuses to spell damage; the damage
+  message gets the creature as its target and the basic Fortitude save on it
+  for PF2e Toolbelt's target helper, and the card's button is spent. A creature is hurt once a turn at most in an encounter. Sustaining
   the spell through PF2e Auto Action Tracker, from the turn after it was
   cast, grows the zone once a turn — 10 feet more of radius, to 40, and the
   damage die up a size, to d12 — and with each step the blur widens and the

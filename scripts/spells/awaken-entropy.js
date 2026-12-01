@@ -6,13 +6,16 @@
 // does not take void damage. Each turn after the first, sustaining it grows
 // it: 10 feet more of radius, to 40, and a step up in damage die, to d12.
 //
-// The spell is the system's own; it needs no edit. Its chat card carries
-// PF2e's template button, and placing the template sets everything up:
+// The spell is forked into Ramzeth Spells without its damage, its save and
+// its two variants — void, and force for the immune — so that its chat card
+// carries nothing but PF2e's button for the 10-foot burst: the module picks
+// the damage type for each creature, and rolls the damage and the save
+// itself. Placing the burst sets everything up:
 //
 // - The template is swapped for a zone: a region of the same circle, hidden
-//   from everyone, where the map is drawn into a slow vortex of decay
-//   (ENTROPY_SHADER below, drawn by lib/region-shader.js) that darkens
-//   towards the void as the spell grows. The template is not kept, because a
+//   from everyone, where the map blurs, fades and darkens as if decaying
+//   (ENTROPY_SHADER below, drawn by lib/region-shader.js), more with each
+//   step the spell grows. The template is not kept, because a
 //   target helper set to remove templates after picking targets would take
 //   the spell down with it.
 // - The zone hears through Foundry's own region events (lib/region-events.js)
@@ -20,10 +23,12 @@
 //   turn in it; a creature is hurt by it once a turn at most, in an
 //   encounter. Creatures standing in it when it appears, or that it grows
 //   over, are first hurt when their turn begins.
-// - Each time, the damage is rolled and posted as a PF2e damage message whose
-//   target is that creature, carrying the save for PF2e Toolbelt's target
-//   helper: the save is rolled from the message, and the damage applied from
-//   it, by the same buttons as any spell's.
+// - Each time, the caster's owners and the GM get a card naming the creature,
+//   with a button that rolls the damage — the caster's to roll, as for any of
+//   their spells. The roll is posted as a PF2e damage message whose target is
+//   that creature, carrying the save for PF2e Toolbelt's target helper: the
+//   save is rolled from the message, and the damage applied from it, by the
+//   same buttons as any spell's.
 // - The caster gets the spell's effect for its minute. When the effect ends —
 //   run out, removed by hand, or let lapse in PF2e Auto Action Tracker — the
 //   zone goes; when the zone is removed by hand, the effect goes with it.
@@ -33,8 +38,9 @@
 // out, never by the module: both would delete it at the turn change, and the
 // second deletion fails.
 //
-// All of it runs on the active GM's client, but the saves, rolled from the
-// messages by whoever owns each creature.
+// All of it runs on the active GM's client, but the damage, rolled by whoever
+// owns the caster, and the saves, rolled from the messages by whoever owns
+// each creature.
 
 import { MOD } from "../const.js";
 import { registerZone, zoneBehavior } from "../lib/region-events.js";
@@ -59,15 +65,13 @@ const BASE_DICE = 8;
 const DICE = [6, 8, 10, 12];
 const MAX_STAGE = DICE.length - 1;
 
-// What the zone looks like. The map inside is wrung round and drawn in
-// towards the centre, drained of colour and darkened; spiral arms of violet
-// turn slowly inward, frayed, with motes of dust drawn along them; at the
-// heart a hole of void opens, ringed in a violet glow, and the rim glows
-// faintly where the zone meets the map. Each stage it grows, it darkens
-// further towards the void — the drained ground blacker, the hole wider, the
-// arms turning faster — until the last is a funnel almost black within its
-// violet rim. The shader is given the stage, eased between steps, as it
-// grows.
+// What the zone looks like: the map decaying. It blurs, its colour drains
+// towards a dusky violet grey, and it darkens — not evenly, but in patches
+// that creep slowly across it — easing in from the edge, where a faint violet
+// rim marks the zone on the map. Each stage it grows, the blur widens and the
+// zone darkens further towards the void, until the last is a blurred dark
+// almost black. Nothing in it turns: Stagnate Time's field already swirls.
+// The shader is given the stage, eased between steps, as it grows.
 const ENTROPY_SHADER = `
 precision highp float;
 varying vec2 vTextureCoord;
@@ -80,12 +84,11 @@ uniform float radius;
 uniform float time;
 uniform float fade;
 uniform float stage;
-uniform float twist, pull, decay, darken;
-uniform float armCount, armTight, armSpeed, armStrength, speedUp;
-uniform float eyeSize, eyeGrowth;
+uniform float blur, blurGrowth;
+uniform float drain, darken, darkGrowth;
+uniform float patchScale, patchSpeed, patchStrength;
 uniform float rimWidth, rimGlow;
-uniform float moteCount, moteSpeed, moteGlow;
-uniform vec3 violet, deep, glow;
+uniform vec3 tint, deep, glow;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -99,7 +102,6 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; }
   return v;
 }
-vec2 turn(vec2 p, float a) { float s = sin(a), c = cos(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 vec4 at(vec2 px) {
   vec2 uv = (px - outputFrame.xy) * inputSize.zw;
   return texture2D(uSampler, clamp(uv, inputClamp.xy, inputClamp.zw));
@@ -112,68 +114,54 @@ void main() {
   float r = length(d);
   if (r >= radius || fade <= 0.0) { gl_FragColor = base; return; }
   float q = r / radius;
-  float k = 1.0 - q;
   float s = stage / 3.0;
-  float speed = armSpeed * (1.0 + speedUp * stage);
-  float ang = atan(d.y, d.x);
+  float start = radius / (stage + 1.0);
 
-  // the map wrung round and drawn in towards the centre
-  float tw = fade * twist * (1.0 + 0.6 * s) * k * k * (1.0 + 0.08 * sin(time * 0.6));
-  vec2 p = turn(d, tw) * (1.0 + pull * fade * k * (0.6 + 0.4 * s));
-  vec4 col = at(center + p);
+  // decay setting in from the rim, in patches that creep slowly
+  float inner = smoothstep(1.0, 0.7, q);
+  float patch = fbm(d / start * patchScale + vec2(time * patchSpeed, -time * patchSpeed * 0.7));
+  float amount = clamp(fade * inner * (1.0 + patchStrength * (patch - 0.5) * 2.0), 0.0, 1.0);
 
-  // drained and darkened towards the centre, more so each stage
+  // blurred over a disc that widens each stage, sampled in a golden-angle
+  // spiral turned at random for each pixel, so the samples blur into grain
+  // rather than rings
+  float reach = blur * start * (1.0 + blurGrowth * s) * amount;
+  float spin = hash(floor(px)) * 6.2831853;
+  vec4 col = vec4(0.0);
+  for (int i = 0; i < 20; i++) {
+    float fi = float(i) + 0.5;
+    float a = fi * 2.39996323 + spin;
+    col += at(px + vec2(cos(a), sin(a)) * sqrt(fi / 20.0) * reach);
+  }
+  col /= 20.0;
+
+  // drained of colour, towards the void's
   float grey = dot(col.rgb, vec3(0.299, 0.587, 0.114));
-  float drain = fade * decay * smoothstep(1.0, 0.15, q);
-  col.rgb = mix(col.rgb, grey * mix(violet, deep, s) * 1.6, drain);
-  col.rgb *= 1.0 - fade * darken * (0.3 + 0.7 * s) * smoothstep(1.0, mix(0.0, 0.55, s), q);
+  col.rgb = mix(col.rgb, grey * mix(tint, deep, s), clamp(drain * (0.6 + 0.4 * s) * amount, 0.0, 1.0));
 
-  // spiral arms turning slowly inward, frayed
-  float spiral = ang * armCount + log(max(q, 0.002)) * armTight - time * speed;
-  float fray = fbm(turn(d / radius, time * speed * 0.15) * 3.0);
-  float band = 0.5 + 0.5 * sin(spiral + 4.0 * fray);
-  band = smoothstep(0.5, 1.0, band) * smoothstep(1.0, 0.7, q) * smoothstep(0.0, 0.3, q);
-  col.rgb = mix(col.rgb, mix(violet, deep, s * 0.8), band * armStrength * fade);
+  // darkened, more each stage
+  col.rgb *= 1.0 - clamp(darken * (0.3 + darkGrowth * s) * amount, 0.0, 0.92);
 
-  // motes of dust drawn in along the spiral
-  vec2 m = vec2((ang / 6.2831853 + 0.5) * moteCount, log(max(q, 0.002)) * 4.0 + time * moteSpeed * (1.0 + 0.5 * s));
-  m.x += m.y * 0.35;
-  vec2 cell = floor(m);
-  float h = hash(cell);
-  vec2 spot = vec2(hash(cell + 3.1), hash(cell + 7.7)) * 0.6 + 0.2;
-  float mote = step(0.75, h) * (1.0 - smoothstep(0.05, 0.16, length(fract(m) - spot)));
-  col.rgb += glow * mote * moteGlow * smoothstep(1.0, 0.6, q) * smoothstep(0.0, 0.15, q) * fade;
-
-  // the void at the heart, opening wider each stage, ringed in glow
-  float eye = eyeSize * (1.0 + eyeGrowth * s);
-  float hole = 1.0 - smoothstep(eye * 0.5, eye, q);
-  float lip = smoothstep(eye * 1.6, eye, q) * (1.0 - hole);
-  col.rgb = mix(col.rgb, deep * 0.12, hole * fade);
-  col.rgb = mix(col.rgb, glow, lip * 0.55 * (1.0 - 0.45 * s) * fade);
-
-  // the rim, glowing faintly and fading into the map outside
+  // a faint rim where the zone meets the map
   float edge = smoothstep(1.0 - rimWidth, 1.0, q);
-  col.rgb = mix(col.rgb, glow, edge * (1.0 - edge) * 4.0 * rimGlow * fade * (0.7 + 0.3 * sin(ang * 7.0 - time * speed * 3.0)));
+  col.rgb = mix(col.rgb, glow, edge * (1.0 - edge) * 4.0 * rimGlow * fade);
   float blend = 1.0 - smoothstep(0.96, 1.0, q);
   gl_FragColor = mix(base, col, blend);
 }`;
 
-// Chosen from rendered previews of the four stages. Lengths are shares of the
-// radius, so the look holds at any zoom and size. twist and pull: how far the
-// map is wrung round and drawn in. decay and darken: how much colour drains,
-// and how dark it goes. arm…: the spiral arms — how many, how tightly wound,
-// how fast they turn, how strongly they show, how much faster each stage.
-// eye…: the hole's size, and how much it widens by the last stage. rim…: the
-// glowing rim's width and strength. mote…: the dust — how many lanes of it,
-// how fast it is drawn in, how bright. violet, deep and glow: the colours of
-// the arms, of the void, and of the light about it.
+// Chosen from rendered previews of the four stages. blur: how wide the blur
+// is, as a share of the starting radius, and blurGrowth how much wider by
+// the last stage. drain, darken, darkGrowth: how much colour drains, how dark
+// it goes, and how much darker by the last stage. patch…: the patches of
+// decay — how many across the starting radius, how fast they creep, how
+// uneven they make it. rim…: the rim's width and strength. tint, deep and
+// glow: the colour the map drains to at first and at the last, and the rim's.
 const ENTROPY_LOOK = {
-  twist: 2.2, pull: 0.25, decay: 0.75, darken: 0.8,
-  armCount: 3, armTight: 2.5, armSpeed: 0.35, armStrength: 0.45, speedUp: 0.35,
-  eyeSize: 0.12, eyeGrowth: 1.0,
-  rimWidth: 0.12, rimGlow: 0.45,
-  moteCount: 24, moteSpeed: 0.6, moteGlow: 0.7,
-  violet: [0.42, 0.2, 0.62], deep: [0.1, 0.02, 0.16], glow: [0.62, 0.38, 1.0]
+  blur: 0.05, blurGrowth: 2.0,
+  drain: 0.85, darken: 0.55, darkGrowth: 0.6,
+  patchScale: 1.5, patchSpeed: 0.04, patchStrength: 0.35,
+  rimWidth: 0.1, rimGlow: 0.3,
+  tint: [0.75, 0.68, 0.85], deep: [0.35, 0.25, 0.45], glow: [0.55, 0.38, 0.85]
 };
 
 export function registerAwakenEntropy() {
@@ -192,6 +180,9 @@ export function registerAwakenEntropy() {
   Hooks.on("deleteRegion", onFieldDeleted);
   Hooks.on("deleteItem", onSpellEffectDeleted);
   Hooks.on("updateCombat", onCombatUpdated);
+  Hooks.on("renderChatMessageHTML", markRolledCard);
+  Hooks.on("createChatMessage", onDamagePosted);
+  document.addEventListener("click", onDamageButton);
   return { fields, grow, endSpell };
 }
 
@@ -322,7 +313,7 @@ async function strike(region, token, how, combat = null) {
     if (struck.get(key) === turn) return;
     struck.set(key, turn);
   }
-  await postDamage(region, field, token, how).catch(report);
+  await askDamage(region, field, token, how).catch(report);
 }
 
 // Void harms what lives; a creature healed by it, as the undead are, or
@@ -332,28 +323,86 @@ function takesVoid(actor) {
   return !(actor.attributes?.immunities ?? []).some((i) => i.type === "void");
 }
 
-// The damage, rolled once for this creature and posted as the caster's spell
-// damage, with the creature as its target and the basic Fortitude save it
-// attempts, for PF2e Toolbelt's target helper to offer: the owner rolls the
-// save from the message, and the damage is applied from it as halved,
-// doubled or full. The save lies in the message's flags under the helper's
-// own key, which is the helper's data, not a published interface: should it
-// change, the message is still a plain PF2e damage roll, applied by hand.
-async function postDamage(region, field, token, how) {
-  const DamageRoll = CONFIG.Dice.rolls.find((R) => R.name === "DamageRoll");
-  if (!DamageRoll) throw new Error("PF2e's damage roll is not available.");
+// The card asking the caster for the damage: to their owners and the GM, with
+// the damage as it stands now — the dice of the zone's present stage, the
+// type for this creature — kept in it for the button.
+async function askDamage(region, field, token, how) {
   const caster = field.caster ? fromUuidSync(field.caster) : null;
-  const spell = field.spell ? fromUuidSync(field.spell) : null;
   const dice = BASE_DICE + Math.max((field.rank ?? BASE_RANK) - BASE_RANK, 0);
   const die = DICE[Math.min(field.stage ?? 0, MAX_STAGE)];
   const type = takesVoid(token.actor) ? "void" : "force";
-  const roll = await new DamageRoll(`${dice}d${die}[${type}]`).evaluate();
-  const traits = spell?.system?.traits?.value ?? [];
+  const formula = `${dice}d${die}`;
+  const whisper = game.users
+    .filter((u) => u.isGM || (caster && caster.testUserPermission(u, "OWNER")))
+    .map((u) => u.id);
   const name = Handlebars.escapeExpression(token.name);
+  const against = field.dc ? `, basic Fortitude DC ${field.dc}` : "";
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor: caster ?? undefined }),
+    whisper,
+    content:
+      `<p><strong>${name}</strong> ${how} ${FIELD_NAME}.</p>` +
+      `<p><a class="rc-entropy">Roll Damage: ${formula} ${type}${against}</a></p>`,
+    flags: {
+      [MOD]: {
+        entropyStrike: {
+          region: region.uuid, token: token.uuid, name: token.name, how,
+          caster: field.caster, spell: field.spell, rank: field.rank, dc: field.dc,
+          formula, type
+        }
+      }
+    }
+  });
+}
+
+// Damage messages already rolled from a card, by the card's id.
+function rolledFor(cardId) {
+  return game.messages.find((m) => m.getFlag(MOD, "entropyDamage")?.card === cardId) ?? null;
+}
+
+// Cards whose damage is being rolled on this client.
+const rolling = new Set();
+
+function onDamageButton(event) {
+  const button = event.target?.closest?.("a.rc-entropy");
+  if (!button) return;
+  event.preventDefault();
+  const card = game.messages.get(button.closest("[data-message-id]")?.dataset.messageId);
+  const strike = card?.getFlag(MOD, "entropyStrike");
+  if (!strike) return;
+  const caster = strike.caster ? fromUuidSync(strike.caster) : null;
+  if (!game.user.isGM && !caster?.isOwner) {
+    ui.notifications.warn(`${FIELD_NAME}: the caster rolls this damage.`);
+    return;
+  }
+  if (rolledFor(card.id) || rolling.has(card.id)) {
+    ui.notifications.warn(`${FIELD_NAME}: this damage has been rolled.`);
+    return;
+  }
+  rolling.add(card.id);
+  rollDamage(card, strike, caster).catch(report).finally(() => rolling.delete(card.id));
+}
+
+// The damage, rolled for this creature by whoever pressed the card's button
+// and posted as the caster's spell damage, with the creature as its target
+// and the basic Fortitude save it attempts, for PF2e Toolbelt's target helper
+// to offer: the owner rolls the save from the message, and the damage is
+// applied from it as halved, doubled or full. The save lies in the message's
+// flags under the helper's own key, which is the helper's data, not a
+// published interface: should it change, the message is still a plain PF2e
+// damage roll, applied by hand.
+async function rollDamage(card, strike, caster) {
+  const DamageRoll = CONFIG.Dice.rolls.find((R) => R.name === "DamageRoll");
+  if (!DamageRoll) throw new Error("PF2e's damage roll is not available.");
+  const spell = strike.spell ? fromUuidSync(strike.spell) : null;
+  const { formula, type } = strike;
+  const roll = await new DamageRoll(`${formula}[${type}]`).evaluate();
+  const traits = spell?.system?.traits?.value ?? [];
+  const name = Handlebars.escapeExpression(strike.name);
 
   await roll.toMessage({
     speaker: ChatMessage.getSpeaker({ actor: caster ?? undefined }),
-    flavor: `<h4 class="action"><strong>${FIELD_NAME}</strong></h4><p>${name} ${how} the entropic zone.</p>`,
+    flavor: `<h4 class="action"><strong>${FIELD_NAME}</strong></h4><p>${name} ${strike.how} the entropic zone.</p>`,
     flags: {
       pf2e: {
         context: {
@@ -367,21 +416,38 @@ async function postDamage(region, field, token, how) {
           secret: false,
           rollMode: "publicroll"
         },
-        ...(spell ? { origin: { ...spell.getOriginData(), castRank: field.rank } } : {})
+        ...(spell ? { origin: { ...spell.getOriginData(), castRank: strike.rank } } : {})
       },
       "pf2e-toolbelt": {
         targetHelper: {
-          targets: [token.uuid],
-          saveVariants: { null: { dc: field.dc, basic: true, statistic: "fortitude" } },
+          targets: [strike.token],
+          saveVariants: { null: { dc: strike.dc, basic: true, statistic: "fortitude" } },
           options: ["damaging-effect"],
           traits,
           author: caster?.uuid ?? null,
           item: spell?.uuid ?? null
         }
       },
-      [MOD]: { entropyStrike: { region: region.uuid, token: token.uuid } }
+      [MOD]: { entropyDamage: { card: card.id, token: strike.token } }
     }
   }, { rollMode: "publicroll" });
+}
+
+// A card whose damage is rolled shows its button spent.
+function markRolledCard(message, html) {
+  if (!message.getFlag(MOD, "entropyStrike") || !rolledFor(message.id)) return;
+  const button = html.querySelector("a.rc-entropy");
+  if (!button) return;
+  button.classList.add("disabled");
+  button.textContent = "Damage rolled";
+}
+
+// A damage message has been posted from a card: the card is drawn again, its
+// button spent.
+function onDamagePosted(message) {
+  const cardId = message.getFlag(MOD, "entropyDamage")?.card;
+  const card = cardId && game.messages.get(cardId);
+  if (card) ui.chat?.updateMessage?.(card);
 }
 
 /* -------------------------------------------- */

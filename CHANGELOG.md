@@ -16,17 +16,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Awaken Entropy: placing the spell's burst raises a hidden zone where the
-  map is drawn into a slow violet vortex of decay around a hole of void. A
-  creature that moves into it — passing through included — or begins its
-  turn in it gets a damage message: 8d6 void, a die more per rank above 6,
-  force for creatures void does not harm, with the creature as its target and
-  the basic Fortitude save on it for PF2e Toolbelt's target helper. A
-  creature is hurt once a turn at most in an encounter. Sustaining the spell
-  through PF2e Auto Action Tracker, from the turn after it was cast, grows the
-  zone once a turn — 10 feet more of radius, to 40, and the damage die up a
-  size, to d12 — and the vortex darkens towards the void with each step,
-  easing to its new size. The caster gets the spell's effect for its minute;
+- Awaken Entropy: the spell, forked into Ramzeth Spells without its damage,
+  save and two variants, has a card with nothing but its 10-foot burst.
+  Placing the burst raises a hidden zone where the map decays: it blurs,
+  drains to a dusky violet grey and darkens, in patches that creep slowly,
+  within a faint violet rim. When a creature moves into it — passing through
+  included — or begins its turn in it, the caster's owners and the GM get a
+  card with a button that rolls the damage: 8d6 void, a die more per rank
+  above 6, force for creatures void does not harm. The roll is posted as a
+  damage message with the creature as its target and the basic Fortitude
+  save on it for PF2e Toolbelt's target helper, and the card's button is
+  spent. A creature is hurt once a turn at most in an encounter. Sustaining
+  the spell through PF2e Auto Action Tracker, from the turn after it was
+  cast, grows the zone once a turn — 10 feet more of radius, to 40, and the
+  damage die up a size, to d12 — and with each step the blur widens and the
+  zone darkens further towards the void, easing to its new size. The caster gets the spell's effect for its minute;
   when it ends or lapses the zone goes, and removing the zone ends the
   effect.
 - Spell zones (`scripts/lib/region-events.js`): a region behavior type of the

@@ -7,12 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+## [1.6.0] - 2026-12-02
 
-- A placement link pressed with nothing left to place — "already on the map",
-  every block of a cast placed — or a colour choice called off no longer
-  switches the module's template shaping off until reload, after which no
-  orb, block or Hussar could be placed at all.
+Relaunch the world once after updating: the module now declares a region
+behavior type in its manifest.
 
 ### Added
 
@@ -22,8 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drains to a dusky violet grey and darkens, in patches that creep slowly,
   within a faint violet rim. On the ground in it, under the tokens and
   leaving their borders, bars and names alone, lies JB2A's dark violet
-  portal, its ring at the zone's edge, fading in and out with the zone and
-  growing with it; it needs
+  portal, half see-through, its ring at the zone's edge, fading in and out
+  with the zone and growing with it; it needs
   `ASSETS/Animations/Generic/Portals/Portal_Dark_Purple_H_400x400.webm`
   copied from JB2A (Patreon). When a creature moves into it — passing through
   included — or begins its turn in it, the caster's owners and the GM get a
@@ -31,21 +29,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   creatures void does not harm. It rolls as any PF2e damage does, through
   PF2e's damage dialog with the caster's bonuses to spell damage; the damage
   message gets the creature as its target and the basic Fortitude save on it
-  for PF2e Toolbelt's target helper, and the card's button is spent. A creature is hurt once a turn at most in an encounter. Sustaining
-  the spell through PF2e Auto Action Tracker, from the turn after it was
-  cast, grows the zone once a turn — 10 feet more of radius, to 40, and the
-  damage die up a size, to d12 — and with each step the blur widens and the
-  zone darkens further towards the void, easing to its new size. The caster gets the spell's effect for its minute;
-  when it ends or lapses the zone goes, and removing the zone ends the
-  effect.
+  for PF2e Toolbelt's target helper, and the card's button is spent. A
+  creature is hurt once a turn at most in an encounter. Sustaining the spell
+  through PF2e Auto Action Tracker, from the turn after it was cast, grows
+  the zone once a turn — 10 feet more of radius, to 40, and the damage die up
+  a size, to d12 — and with each step the blur widens and the zone darkens
+  further, easing to its new size. The caster gets the spell's effect for
+  its minute; when it ends or lapses the zone goes, and removing the zone
+  ends the effect.
 - Region videos (`scripts/lib/region-video.js`): a looping video drawn on the
   ground of a circular region by each client, between tiles and tokens,
   following the region as it grows and fading in and out with it.
 - Spell zones (`scripts/lib/region-events.js`): a region behavior type of the
   module's own, through which a spell's region hears Foundry's region events
   — a token moving in, a turn beginning in it — on the designated GM's
-  client. Relaunch the world once after updating: the behavior type is
-  declared in the manifest.
+  client.
 - Ember Doppelgänger: the spell, forked into Ramzeth Spells, gets a "Summon
   Ember Hussar" link that places one square. The square becomes the Hussar: a
   new actor with the duplicate's statistics — AC, Hit Points by rank,
@@ -70,9 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The player picks the light's colour — offered as the one they picked last
   — and places a half-square marker on the middle of a cell, which becomes
   the orb: a half-square token the caster's owners drag about, drawn as a
-  small bright sphere in a soft glow and a
-  slowly shimmering halo of that colour, shedding the spell's light in it,
-  softly pulsing — 20 feet bright and 20 dim, 60 and 60 from rank 4. Each of
+  small bright sphere in a soft glow and a slowly shimmering halo of that
+  colour, shedding the spell's light in it, softly pulsing — 20 feet bright
+  and 20 dim, 60 and 60 from rank 4. Each of
   a caster's orbs is numbered, "Light 1" to "Light 4", shown on hover, and the
   caster gets an effect for the day with the same number; deleting it
   dismisses that orb, and deleting the orb ends the effect. A fifth orb puts
@@ -101,6 +99,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the cursor (freely with Shift), instead of by its corner. It no longer shows
   measurements: PF2e's own placement of measured templates replaced the
   centring.
+
+### Fixed
+
+- A placement link pressed with nothing left to place — "already on the map",
+  every block of a cast placed — or a colour choice called off no longer
+  switches the module's template shaping off until reload, after which no
+  orb, block or Hussar could be placed at all.
 
 ## [1.5.0] - 2026-10-06
 
@@ -266,7 +271,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wall of Stone templates are placed as a thin stone-coloured line instead of a
   square.
 
-[unreleased]: https://github.com/Ramzeth/ramzeth-customs/compare/1.5.0...HEAD
+[unreleased]: https://github.com/Ramzeth/ramzeth-customs/compare/1.6.0...HEAD
+[1.6.0]: https://github.com/Ramzeth/ramzeth-customs/compare/1.5.0...1.6.0
 [1.5.0]: https://github.com/Ramzeth/ramzeth-customs/compare/1.4.1...1.5.0
 [1.4.1]: https://github.com/Ramzeth/ramzeth-customs/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/Ramzeth/ramzeth-customs/compare/1.3.1...1.4.0

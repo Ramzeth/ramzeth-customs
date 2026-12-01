@@ -16,6 +16,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Awaken Entropy: placing the spell's burst raises a hidden zone where the
+  map is drawn into a slow violet vortex of decay around a hole of void. A
+  creature that moves into it — passing through included — or begins its
+  turn in it gets a damage message: 8d6 void, a die more per rank above 6,
+  force for creatures void does not harm, with the creature as its target and
+  the basic Fortitude save on it for PF2e Toolbelt's target helper. A
+  creature is hurt once a turn at most in an encounter. Sustaining the spell
+  through PF2e Auto Action Tracker, from the turn after it was cast, grows the
+  zone once a turn — 10 feet more of radius, to 40, and the damage die up a
+  size, to d12 — and the vortex darkens towards the void with each step,
+  easing to its new size. The caster gets the spell's effect for its minute;
+  when it ends or lapses the zone goes, and removing the zone ends the
+  effect.
+- Spell zones (`scripts/lib/region-events.js`): a region behavior type of the
+  module's own, through which a spell's region hears Foundry's region events
+  — a token moving in, a turn beginning in it — on the designated GM's
+  client. Relaunch the world once after updating: the behavior type is
+  declared in the manifest.
 - Ember Doppelgänger: the spell, forked into Ramzeth Spells, gets a "Summon
   Ember Hussar" link that places one square. The square becomes the Hussar: a
   new actor with the duplicate's statistics — AC, Hit Points by rank,
@@ -60,7 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deleted as soon as their last token leaves the map. On loading, the GM's
   client also sweeps away any left without tokens.
 - The lens field is now a plain region shader (`scripts/lib/region-shader.js`)
-  that knows no spell: Stagnate Time's look lives in its own file.
+  that knows no spell: Stagnate Time's look lives in its own file. A region's
+  shader can take settings of the region's own, and eases over to its new
+  size and settings when the region changes.
 - Setting off a burst when its damage is rolled from the card, after the
   dice land, is now its own piece (`scripts/lib/damage-burst.js`), shared by
   Fireball and Ember Doppelgänger; Fireball keeps its look.

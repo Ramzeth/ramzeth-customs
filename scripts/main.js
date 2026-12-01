@@ -3,8 +3,10 @@
 import { MOD } from "./const.js";
 import { registerAttach } from "./lib/attach.js";
 import { registerEffects } from "./lib/effects.js";
+import { registerRegionEvents } from "./lib/region-events.js";
 import { registerRegionPlacement } from "./lib/region-placement.js";
 import { registerSpellActors } from "./lib/spell-actors.js";
+import { registerAwakenEntropy } from "./spells/awaken-entropy.js";
 import { registerEmberDoppelganger } from "./spells/ember-doppelganger.js";
 import { registerFireball } from "./spells/fireball.js";
 import { registerLight } from "./spells/light.js";
@@ -16,6 +18,7 @@ Hooks.once("init", () => {
   // Infrastructure knows nothing about any game system, so it is always on.
   registerEffects();
   registerSpellActors();
+  registerRegionEvents();
   const api = {
     attach: registerAttach()
   };
@@ -31,6 +34,7 @@ Hooks.once("init", () => {
     api.stagnateTime = registerStagnateTime();
     api.emberDoppelganger = registerEmberDoppelganger();
     api.light = registerLight();
+    api.awakenEntropy = registerAwakenEntropy();
   }
 
   Hooks.once("ready", () => {

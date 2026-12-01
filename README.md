@@ -82,6 +82,12 @@ smoke (by `scripts/lib/token-shader.js`) — ties it to the caster's effect, and
 has it hurl a fireball, sized to the 10-foot burst, when the damage is
 rolled. Both spells' blasts are set off by `scripts/lib/damage-burst.js`.
 
+`scripts/spells/awaken-entropy.js` turns the placed burst into a hidden zone
+drawn as a vortex of decay, which hears creatures moving in or beginning
+their turn in it through the module's own region behavior
+(`scripts/lib/region-events.js`), posts each one's damage with its save for
+PF2e Toolbelt's target helper, and grows when sustained.
+
 `scripts/spells/light.js` turns the placed square into an orb of light in the
 chosen colour — a token drawn by its own shader, shedding the spell's light —
 tied to the caster's effect, four at most.

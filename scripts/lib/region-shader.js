@@ -12,7 +12,9 @@
 // Regions are scene documents, so every client knows of them without being
 // told; the shader itself is drawn locally and saved nowhere. It fades in
 // when its region appears and out when it is deleted; on loading a scene, a
-// region already there shows at once.
+// region already there shows at once. When the region changes — its circle
+// grows, its own settings step up — the shader eases over to the new ones
+// instead of jumping.
 //
 // The shader is given, besides its own settings, every frame:
 //   vec2  center  the circle's centre, in screen pixels
@@ -27,6 +29,7 @@
 // stop showing, and nothing else is affected.
 
 const FADE_MS = 1200;
+const EASE_MS = 1500;
 
 // Kinds of shaded region: which regions are one, and their shader.
 const kinds = [];
@@ -37,15 +40,17 @@ const shaded = new Map();
 let hooked = false;
 
 // test(region): whether a region is shaded. fragment: the shader's source.
-// uniforms: its settings.
-export function registerRegionShader({ test, fragment, uniforms = {} }) {
-  kinds.push({ test, fragment, uniforms });
+// uniforms: its settings. uniformsFor(region): settings of the region's own,
+// read from its data — how far a spell has grown, say — and read again
+// whenever the region changes; numbers among them are eased over too.
+export function registerRegionShader({ test, fragment, uniforms = {}, uniformsFor = null }) {
+  kinds.push({ test, fragment, uniforms, uniformsFor });
   if (hooked) return;
   hooked = true;
   Hooks.on("canvasReady", rebuild);
   Hooks.on("canvasTearDown", clear);
   Hooks.on("createRegion", (region) => { if (region.parent === canvas.scene) add(region); });
-  Hooks.on("updateRegion", (region) => { const s = shaded.get(region.id); if (s) s.shape = circleOf(region) ?? s.shape; });
+  Hooks.on("updateRegion", changed);
   Hooks.on("deleteRegion", (region) => { const s = shaded.get(region.id); if (s) s.endedAt ??= performance.now(); });
 }
 
@@ -63,12 +68,46 @@ function add(region, { quick = false } = {}) {
   const kind = kinds.find((k) => k.test(region));
   const shape = kind && circleOf(region);
   if (!shape || shaded.has(region.id)) return;
+  const own = kind.uniformsFor?.(region) ?? {};
   const filter = new PIXI.Filter(undefined, kind.fragment,
-    { ...kind.uniforms, center: [0, 0], radius: 1, time: 0, fade: 0 });
+    { ...kind.uniforms, ...own, center: [0, 0], radius: 1, time: 0, fade: 0 });
   const group = canvas.primary;
   group.filters = [...(group.filters ?? []), filter];
-  shaded.set(region.id, { filter, group, shape, bornAt: quick ? -Infinity : performance.now(), endedAt: null });
+  shaded.set(region.id, {
+    filter, group, kind, region,
+    shape, own, from: null, changedAt: -Infinity,
+    bornAt: quick ? -Infinity : performance.now(), endedAt: null
+  });
   if (shaded.size === 1) canvas.app.ticker.add(frame);
+}
+
+// The region has changed: the shader eases from where it is now to the new
+// circle and settings.
+function changed(region) {
+  const s = shaded.get(region.id);
+  if (!s) return;
+  const now = performance.now();
+  s.from = current(s, now);
+  s.shape = circleOf(region) ?? s.shape;
+  s.own = s.kind.uniformsFor?.(region) ?? {};
+  s.region = region;
+  s.changedAt = now;
+}
+
+function mix(a, b, t) {
+  if (typeof a === "number" && typeof b === "number") return a + (b - a) * t;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((v, i) => mix(v, b[i], t));
+  return b;
+}
+
+// The circle and own settings shown at a moment, partway through easing.
+function current(s, now) {
+  if (!s.from) return { shape: s.shape, own: s.own };
+  const linear = Math.min((now - s.changedAt) / EASE_MS, 1);
+  const t = linear * linear * (3 - 2 * linear);
+  const shape = { x: mix(s.from.shape.x, s.shape.x, t), y: mix(s.from.shape.y, s.shape.y, t), radius: mix(s.from.shape.radius, s.shape.radius, t) };
+  const own = Object.fromEntries(Object.entries(s.own).map(([k, v]) => [k, mix(s.from.own[k] ?? v, v, t)]));
+  return { shape, own };
 }
 
 function drop(id) {
@@ -88,11 +127,13 @@ function frame() {
   const scale = canvas.stage.scale.x;
   for (const [id, s] of shaded) {
     const u = s.filter.uniforms;
-    const p = canvas.stage.worldTransform.apply({ x: s.shape.x, y: s.shape.y });
+    const { shape, own } = current(s, now);
+    const p = canvas.stage.worldTransform.apply({ x: shape.x, y: shape.y });
     const fadeIn = Math.min((now - s.bornAt) / FADE_MS, 1);
     const fadeOut = s.endedAt === null ? 1 : 1 - (now - s.endedAt) / FADE_MS;
+    Object.assign(u, own);
     u.center = [p.x, p.y];
-    u.radius = s.shape.radius * scale;
+    u.radius = shape.radius * scale;
     u.time = now / 1000;
     u.fade = Math.max(Math.min(fadeIn, fadeOut), 0);
     if (fadeOut <= 0) drop(id);

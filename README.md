@@ -88,6 +88,11 @@ beginning their turn in it through the module's own region behavior
 (`scripts/lib/region-events.js`), posts each one's damage with its save for
 PF2e Toolbelt's target helper, and grows when sustained.
 
+`scripts/spells/wall-of-force.js` turns a line drawn out between two points
+into one wall that stops movement and a single token along its whole length,
+turned to it and clickable along it (`scripts/lib/token-shape.js`), carrying
+the wall's Hit Points.
+
 `scripts/spells/light.js` turns the placed square into an orb of light in the
 chosen colour — a token drawn by its own shader, shedding the spell's light —
 tied to the caster's effect, four at most.

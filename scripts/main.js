@@ -12,6 +12,7 @@ import { registerFireball } from "./spells/fireball.js";
 import { registerLight } from "./spells/light.js";
 import { registerSlidingBlocks } from "./spells/sliding-blocks.js";
 import { registerStagnateTime } from "./spells/stagnate-time.js";
+import { registerWallOfForce } from "./spells/wall-of-force.js";
 import { registerWallOfStone } from "./spells/wall-of-stone.js";
 
 Hooks.once("init", () => {
@@ -35,6 +36,7 @@ Hooks.once("init", () => {
     api.emberDoppelganger = registerEmberDoppelganger();
     api.light = registerLight();
     api.awakenEntropy = registerAwakenEntropy();
+    api.wallOfForce = registerWallOfForce();
   }
 
   Hooks.once("ready", () => {

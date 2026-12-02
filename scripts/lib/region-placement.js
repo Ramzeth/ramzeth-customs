@@ -105,6 +105,58 @@ export function squarePlacement(options) {
   };
 }
 
+// A template for a straight line between two points of the player's
+// choosing — a wall, say: a thin line shape, placed with linePlacement's
+// options. Like the square, it shows no measurements, so that PF2e leaves
+// those options alone.
+export function lineTemplate(data, { color, width } = {}) {
+  const shaped = foundry.utils.deepClone(data);
+  shaped.displayMeasurements = false;
+  shaped.shapes = [{
+    type: "line",
+    x: data.shapes[0].x ?? 0,
+    y: data.shapes[0].y ?? 0,
+    length: 1,
+    width: width ?? canvas.grid.size * 0.2,
+    rotation: 0,
+    hole: false
+  }];
+  if (color) shaped.color = color;
+  return shaped;
+}
+
+// Placement options for a line template drawn out between two points. The
+// first click fixes its start, where the cursor is; the cursor then pulls
+// the line out to its end, turning it to follow, no longer than maxLength
+// pixels however far the cursor goes; the second click fixes the end. Both
+// ends follow the cursor freely, off the grid. The callbacks taking over the
+// move and the confirming click are the layer's own placement options.
+export function linePlacement(options, { maxLength = Infinity } = {}) {
+  let start = null;
+  return {
+    ...options,
+    allowRotation: false,
+    onMove: ({ shape, position }) => {
+      if (!start) {
+        shape.updateSource({ x: position.x, y: position.y, length: 1, rotation: 0 });
+        return false;
+      }
+      const dx = position.x - start.x;
+      const dy = position.y - start.y;
+      const length = Math.max(Math.min(Math.hypot(dx, dy), maxLength), 1);
+      const rotation = (Math.atan2(dy, dx) * 180) / Math.PI;
+      shape.updateSource({ x: start.x, y: start.y, length, rotation });
+      return false;
+    },
+    // The first click only fixes the start; the second places the line.
+    preConfirm: ({ shape }) => {
+      if (start) return true;
+      start = { x: shape.x, y: shape.y };
+      return false;
+    }
+  };
+}
+
 // One click on the link starts a run of placements rather than a single one:
 // a wall is two dozen sections, a spell may conjure six blocks, and clicking
 // back into the chat card between each of them is unusable at the table.

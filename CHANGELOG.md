@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Wall of Force: the spell, forked into Ramzeth Spells, gets a "Place Wall"
+  link. The player clicks where the wall starts and draws it out to where it
+  ends — a straight line of any length up to 50 feet, at any angle — and
+  clicks again; the line becomes the wall. One Foundry wall along it stops
+  movement and lets light, sight and sound through, 20 feet high with Wall
+  Height. A single token lies along the whole wall, turned to it, clicked,
+  hovered and bordered along the wall itself, and fixed in place, so the
+  wall can be targeted anywhere along it; it is drawn as a faint shimmering
+  band of force. Its actor has the wall's one pool of Hit Points — 60, 20
+  more for every two ranks above 6 — with AC 10, Hardness 30 and immunity to
+  critical hits and precision. The caster gets the spell's effect for its
+  minute; when it ends the wall goes, and when the wall is destroyed or its
+  token deleted the effect ends.
+- Line placement (`scripts/lib/region-placement.js`): a template drawn out
+  between two clicked points, its length capped.
+- Tokens of a shape of their own (`scripts/lib/token-shape.js`): a turned
+  token clicked and bordered along its turned box, and tokens that cannot be
+  dragged.
+
 ## [1.6.0] - 2026-12-02
 
 Relaunch the world once after updating: the module now declares a region

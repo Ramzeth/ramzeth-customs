@@ -17,10 +17,9 @@
 // - A token named "Wall of Force" lying along the whole wall, turned to it,
 //   so that the wall can be clicked and targeted anywhere along it — its
 //   shape for clicks and its border turned with it too (lib/token-shape.js),
-//   and fixed where it stands. It is drawn as a faint, slowly shimmering band
-//   of force along the line (FORCE_SHADER below, on the token by
-//   lib/token-shader.js): the wall is invisible, but the table needs to see
-//   what it can target.
+//   and fixed where it stands. Its picture is JB2A's wall of force seen from
+//   above, a thin glowing bar of force, looped and stretched along the line:
+//   the wall is invisible, but the table needs to see what it can target.
 // - One Foundry wall along the line, attached to the token (lib/attach.js),
 //   that stops movement and nothing else — light, sight and sound pass. With
 //   the Wall Height module it reaches 20 feet up.
@@ -35,11 +34,11 @@
 // All of it runs on the active GM's client: a player can place a template,
 // but cannot create actors, tokens or walls.
 
+import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { attach } from "../lib/attach.js";
 import { handlePlacement, linePlacement, lineTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
-import { registerTokenShader } from "../lib/token-shader.js";
 import { registerTokenShape, turnedBox } from "../lib/token-shape.js";
 
 const SLUG = "origin:item:slug:wall-of-force";
@@ -65,83 +64,26 @@ const IMMUNITIES = [
   { type: "precision", exceptions: [] }
 ];
 
-// A wall has no saving throws in the rules, but a spell attack made against
-// a DC other than AC — Telekinetic Projectile's, against Reflex — finds no
-// target to hit without one. Each is given at +0, a DC of 10, as its AC.
+// A wall has no saving throws in the rules, but a spell attack turned against
+// a DC other than AC — against Reflex or Fortitude by a Shadow Signet — finds
+// no target to hit without one. Each is given at +0, a DC of 10, as its AC.
 const WALL_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { value: 0 } };
 
 // How wide the wall's token is across, in squares: wide enough to click
 // beside the line without hunting for it.
 const TOKEN_THICKNESS = 0.5;
 
+// How thick the bar of force is drawn, in squares: JB2A's own scale, 25 file
+// pixels to a 200-pixel square. The token's picture is squeezed to it across,
+// while the token keeps its width for clicking.
+const BAR_THICKNESS = 0.125;
+
 // With the Wall Height module, walls have a height; without it they stand at
 // every elevation.
 const WALL_HEIGHT = "wall-height";
 
-// What the wall looks like: hardly anything. A faint band of pale force along
-// the line, brightest on the line itself and fading to nothing across the
-// token's width and at the wall's ends, its light rippling slowly along it.
-// Drawn whole by the shader, in the token's own turned frame: the token's
-// picture, the spell's icon, only shows should the shader not.
-const FORCE_SHADER = `
-precision highp float;
-varying vec2 vTextureCoord;
-uniform vec4 inputSize;
-uniform vec4 outputFrame;
-uniform float time;
-uniform vec2 center;
-uniform vec2 tokenSize;
-uniform float angle;
-uniform vec3 color;
-uniform float strength, coreStrength, coreWidth, rippleScale, rippleSpeed, shimmer;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-
-void main() {
-  vec2 px = vTextureCoord * inputSize.xy + outputFrame.xy;
-  vec2 d = px - center;
-
-  // into the wall's own frame: along it, and across it
-  float a = radians(-angle);
-  vec2 l = vec2(cos(a) * d.x - sin(a) * d.y, sin(a) * d.x + cos(a) * d.y);
-  vec2 halfSize = tokenSize * 0.5;
-  float along = l.x / halfSize.x;
-  float across = l.y / halfSize.y;
-  if (abs(along) > 1.0 || abs(across) > 1.0) { gl_FragColor = vec4(0.0); return; }
-
-  float ends = 1.0 - smoothstep(0.94, 1.0, abs(along));
-  float band = 1.0 - smoothstep(0.0, 1.0, abs(across));
-  float core = 1.0 - smoothstep(0.0, coreWidth, abs(across));
-  vec2 q = vec2(l.x / tokenSize.y * rippleScale - time * rippleSpeed, across * 1.5 + time * 0.3);
-  float glint = 1.0 + shimmer * (noise(q) - 0.5) * 2.0;
-  float alpha = clamp((strength * band + coreStrength * core) * glint * ends, 0.0, 1.0);
-  gl_FragColor = vec4(color * alpha, alpha);
-}`;
-
-// strength: the band's opacity at the line. coreStrength and coreWidth: the
-// line itself, and its width as a share of the band's half-width. ripple…:
-// how fine the ripples along the wall, how fast they run. shimmer: how much
-// they brighten and dim it. color: pale blue-white.
-const FORCE_LOOK = {
-  strength: 0.16, coreStrength: 0.3, coreWidth: 0.12,
-  rippleScale: 2.5, rippleSpeed: 0.6, shimmer: 0.5,
-  color: [0.72, 0.86, 1.0]
-};
-
 export function registerWallOfForce() {
   registerTokenShape({ test: isWall, shape: turnedBox, fixed: true });
-  registerTokenShader({
-    test: isWall,
-    fragment: FORCE_SHADER,
-    uniforms: { ...FORCE_LOOK, angle: 0 },
-    uniformsFor: (token) => ({ angle: token.rotation ?? 0 })
-  });
   handlePlacement(SLUG, {
     shape: (data) => {
       const shaped = lineTemplate(data, { color: LINE_COLOR });
@@ -260,7 +202,14 @@ async function raiseWall(scene, castId, a, b, origin) {
     height: TOKEN_THICKNESS,
     rotation,
     lockRotation: false,
-    texture: { src: ICON },
+    // The bar of force, stretched along the wall and squeezed across to its
+    // own thickness inside the wider token.
+    texture: {
+      src: ASSETS.wallOfForce.wall,
+      fit: "fill",
+      scaleX: 1,
+      scaleY: BAR_THICKNESS / TOKEN_THICKNESS
+    },
     ring: { enabled: false },
     disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL,
     displayName: CONST.TOKEN_DISPLAY_MODES.HOVER,

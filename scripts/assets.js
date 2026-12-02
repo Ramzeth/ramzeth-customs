@@ -39,6 +39,13 @@ export const ASSETS = {
     destroy: STONE_COLLAPSE
   },
 
+  wallOfForce: {
+    // JB2A (Patreon), 5th_Level/Wall_Of_Force: a wall of force seen from
+    // above — a glowing, shimmering bar with rounded ends, 25 file pixels
+    // thick over a 200-pixel square — looped.
+    wall: "ASSETS/Animations/5th_Level/Wall_Of_Force/WallOfForce_01_Blue_V_200x25.webm"
+  },
+
   awakenEntropy: {
     // JB2A (Patreon), Generic/Portals: a portal seen from above — a dark
     // core in a glowing violet ring with flares round its edge — looped.

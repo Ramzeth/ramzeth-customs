@@ -80,9 +80,9 @@ const SECTION_IMMUNITIES = [
   { type: "precision", exceptions: [] }
 ];
 
-// A wall has no saving throws in the rules, but a spell attack made against
-// a DC other than AC — Telekinetic Projectile's, against Reflex — finds no
-// target to hit without one. Each is given at +0, a DC of 10, as its AC.
+// A wall has no saving throws in the rules, but a spell attack turned against
+// a DC other than AC — against Reflex or Fortitude by a Shadow Signet — finds
+// no target to hit without one. Each is given at +0, a DC of 10, as its AC.
 const SECTION_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { value: 0 } };
 
 export function registerWallOfStone() {

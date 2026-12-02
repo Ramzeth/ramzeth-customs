@@ -16,8 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   movement and lets light, sight and sound through, 20 feet high with Wall
   Height. A single token lies along the whole wall, turned to it, clicked,
   hovered and bordered along the wall itself, and fixed in place, so the
-  wall can be targeted anywhere along it; it is drawn as a faint shimmering
-  band of force. Its actor has the wall's one pool of Hit Points — 60, 20
+  wall can be targeted anywhere along it; its picture is JB2A's wall of force
+  seen from above, a thin glowing bar stretched along the line, which needs
+  `ASSETS/Animations/5th_Level/Wall_Of_Force/WallOfForce_01_Blue_V_200x25.webm`
+  copied from JB2A (Patreon). Its actor has the wall's one pool of Hit Points — 60, 20
   more for every two ranks above 6 — with AC 10, Hardness 30 and immunity to
   critical hits and precision. The caster gets the spell's effect for its
   minute; when it ends the wall goes, and when the wall is destroyed or its
@@ -36,9 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A spell attack against a wall the module raises, made against a DC other
-  than AC — Telekinetic Projectile's, against Reflex — found no DC and hit
-  nothing. Every such wall now has Fortitude, Reflex and Will at +0, each a
+- A spell attack against a wall the module raises, turned against a DC other
+  than AC — against Reflex or Fortitude by a Shadow Signet — found no DC and
+  hit nothing. Every such wall now has Fortitude, Reflex and Will at +0, each a
   DC of 10, as its AC. Walls raised before keep having none.
 
 ## [1.6.0] - 2026-12-02

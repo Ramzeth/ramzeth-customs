@@ -40,9 +40,10 @@ const BLOCK_HARDNESS = 10;
 const BASE_HP = 40;
 const HP_PER_HEIGHTENING = 10;
 
-// A block has no saving throws in the rules, but a spell attack made against
-// a DC other than AC — Telekinetic Projectile's, against Reflex — finds no
-// target to hit without one. Each is given at +0, a DC of 10, as its AC.
+// A block has no saving throws in the rules, but a spell attack turned
+// against a DC other than AC — against Reflex or Fortitude by a Shadow
+// Signet — finds no target to hit without one. Each is given at +0, a DC of
+// 10, as its AC.
 const BLOCK_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { value: 0 } };
 
 export function registerSlidingBlocks() {

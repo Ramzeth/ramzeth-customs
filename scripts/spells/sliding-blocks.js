@@ -40,6 +40,11 @@ const BLOCK_HARDNESS = 10;
 const BASE_HP = 40;
 const HP_PER_HEIGHTENING = 10;
 
+// A block has no saving throws in the rules, but a spell attack made against
+// a DC other than AC — Telekinetic Projectile's, against Reflex — finds no
+// target to hit without one. Each is given at +0, a DC of 10, as its AC.
+const BLOCK_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { value: 0 } };
+
 export function registerSlidingBlocks() {
   document.addEventListener("click", onButtonClick);
   handlePlacement(SLUG, {
@@ -160,7 +165,10 @@ async function createBlock(scene, messageId, centre, origin) {
     height: 1,
     x: centre.x - size / 2,
     y: centre.y - size / 2,
-    displayBars: CONST.TOKEN_DISPLAY_MODES.NONE,
+    // Everyone at the table sees how much a block has left when hovering it,
+    // as with every wall the module raises.
+    displayBars: CONST.TOKEN_DISPLAY_MODES.HOVER,
+    bar1: { attribute: "attributes.hp" },
     displayName: CONST.TOKEN_DISPLAY_MODES.HOVER,
     disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL,
     flags: { [MOD]: { castId: messageId, slidingBlock: true }, ...heightFlags }
@@ -210,7 +218,8 @@ async function ensureBlockActor(messageId, origin) {
         ac: { value: BLOCK_AC },
         hardness: BLOCK_HARDNESS,
         hp: { value: hp, max: hp }
-      }
+      },
+      saves: BLOCK_SAVES
     },
     prototypeToken: { actorLink: false },
     flags: { [MOD]: { castId: messageId, slidingBlocks: true } }

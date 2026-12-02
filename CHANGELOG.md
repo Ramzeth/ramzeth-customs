@@ -28,6 +28,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   token clicked and bordered along its turned box, and tokens that cannot be
   dragged.
 
+### Changed
+
+- Every wall the module raises — Wall of Force, Wall of Stone's sections,
+  Sliding Blocks — shows its Hit Points bar to anyone hovering it. Walls
+  raised before keep the setting they were made with.
+
+### Fixed
+
+- A spell attack against a wall the module raises, made against a DC other
+  than AC — Telekinetic Projectile's, against Reflex — found no DC and hit
+  nothing. Every such wall now has Fortitude, Reflex and Will at +0, each a
+  DC of 10, as its AC. Walls raised before keep having none.
+
 ## [1.6.0] - 2026-12-02
 
 Relaunch the world once after updating: the module now declares a region

@@ -65,6 +65,11 @@ const IMMUNITIES = [
   { type: "precision", exceptions: [] }
 ];
 
+// A wall has no saving throws in the rules, but a spell attack made against
+// a DC other than AC — Telekinetic Projectile's, against Reflex — finds no
+// target to hit without one. Each is given at +0, a DC of 10, as its AC.
+const WALL_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { value: 0 } };
+
 // How wide the wall's token is across, in squares: wide enough to click
 // beside the line without hunting for it.
 const TOKEN_THICKNESS = 0.5;
@@ -235,7 +240,8 @@ async function raiseWall(scene, castId, a, b, origin) {
         hardness: HARDNESS,
         hp: { value: hp, max: hp },
         immunities: IMMUNITIES
-      }
+      },
+      saves: WALL_SAVES
     },
     prototypeToken: { name: NAME, actorLink: true, flags: sizing },
     flags: { [MOD]: { castId, wallOfForce: true } }
@@ -258,7 +264,10 @@ async function raiseWall(scene, castId, a, b, origin) {
     ring: { enabled: false },
     disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL,
     displayName: CONST.TOKEN_DISPLAY_MODES.HOVER,
-    displayBars: CONST.TOKEN_DISPLAY_MODES.OWNER,
+    // Everyone at the table sees how much the wall has left when hovering it,
+    // as with every wall the module raises.
+    displayBars: CONST.TOKEN_DISPLAY_MODES.HOVER,
+    bar1: { attribute: "attributes.hp" },
     sight: { enabled: false },
     flags: { ...sizing, [MOD]: { castId, wallOfForce: true, caster: origin.actor ?? null } }
   }]);

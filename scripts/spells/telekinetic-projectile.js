@@ -32,7 +32,7 @@ const CHARGE_RATE = 0.6;
 const SHOT_AT_MS = 840;
 const VOLUME = 0.8;
 
-// The charge file is three squares across as drawn.
+// The charge file is three squares across as drawn, its flare pointing right.
 const CHARGE_SQUARES = 3;
 
 export function registerTelekineticProjectile() {
@@ -57,18 +57,21 @@ async function fire({ caster, target }) {
   const scene = canvas.scene;
   if (!caster || caster.parent !== scene) return;
   const from = caster.getCenterPoint();
+  const to = target && target !== caster && target.parent === scene ? target.getCenterPoint() : null;
   const seq = new Sequence();
 
-  seq.effect()
+  // The charge flares one way — to the right, as drawn — so it is turned to
+  // face the target.
+  const charge = seq.effect()
     .file(tp.charge)
     .atLocation(from)
     .size(CHARGE_SQUARES, { gridUnits: true })
     .delay(CHARGE_AT_MS)
     .playbackRate(CHARGE_RATE)
     .aboveLighting();
+  if (to) charge.rotateTowards(to);
 
-  if (target && target !== caster && target.parent === scene) {
-    const to = target.getCenterPoint();
+  if (to) {
     seq.effect()
       .file(nearest(tp.shots, feetBetween(scene, from, to)).src)
       .atLocation(from)

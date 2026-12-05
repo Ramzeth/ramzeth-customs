@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-05
+
 ### Added
 
 - Wall of Force: the spell, forked into Ramzeth Spells, gets a "Place Wall"
@@ -75,6 +77,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   targets on the card, are hidden (`scripts/lib/cast-card.js`), since each
   creature's damage and save come through the module's cards. Awaken
   Entropy's text and source are brought up to the remastered Dark Archive.
+- Stagnate Time's cast card keeps only the button placing the burst too: its
+  Will save, and PF2e Toolbelt's targets on the card, are hidden, since no
+  one saves as it is cast — only on beginning a turn in the field, through
+  the module's card. The system's spell is used as it is; no fork.
 - Awaken Entropy's damage card is now the module's shared one
   (`scripts/lib/damage-card.js`), used by Rust Cloud as well. Entropy cards
   posted before the update no longer roll.
@@ -362,7 +368,8 @@ behavior type in its manifest.
 - Wall of Stone templates are placed as a thin stone-coloured line instead of a
   square.
 
-[unreleased]: https://github.com/Ramzeth/ramzeth-customs/compare/1.6.0...HEAD
+[unreleased]: https://github.com/Ramzeth/ramzeth-customs/compare/1.7.0...HEAD
+[1.7.0]: https://github.com/Ramzeth/ramzeth-customs/compare/1.6.0...1.7.0
 [1.6.0]: https://github.com/Ramzeth/ramzeth-customs/compare/1.5.0...1.6.0
 [1.5.0]: https://github.com/Ramzeth/ramzeth-customs/compare/1.4.1...1.5.0
 [1.4.1]: https://github.com/Ramzeth/ramzeth-customs/compare/1.4.0...1.4.1

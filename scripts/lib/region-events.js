@@ -28,6 +28,23 @@ export function registerZone(zone, handlers) {
   zones.set(zone, handlers);
 }
 
+// Has each token of a scene know again which regions it stands in, once a
+// spell has swapped its template for its zone: the zone is created and the
+// template deleted.
+//
+// A token keeps the list of regions it stands in on itself, and the region
+// events of a creature's turn go only to the regions on that list. Foundry
+// rewrites the whole list of each token a region covers when the region is
+// created, and again when it is deleted, each time from the list as it then
+// stands, without waiting for the other. The rewrite for the deleted template
+// can land last, from a list that does not have the zone yet, and leave a
+// creature standing in the zone without it on its list: its turn then begins
+// unheard, until it moves or the zone changes shape. Asked once both are done,
+// Foundry works every token's list out afresh, and that rewrite lands last.
+export async function settleTokenRegions(scene) {
+  await scene.updateTokenRegions();
+}
+
 // The behavior a spell's region is created with, to be heard as that zone.
 export function zoneBehavior(zone) {
   return {

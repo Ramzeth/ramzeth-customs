@@ -5,41 +5,30 @@
 // on a failure it is slowed 1 this turn, on a critical failure slowed 2.
 //
 // The spell is the system's own; it needs no edit. Its chat card carries
-// PF2e's template button, and placing the template sets everything up:
+// PF2e's template button, and the burst becomes a zone, as every such spell's
+// does (lib/spell-zone.js): cast, tied to the caster's effect for its minute,
+// and hearing creatures begin their turn in it. Of its own:
 //
-// - The template is swapped for a field: a region of the same circle, hidden
-//   from everyone, that the map visibly bends inside (FIELD_SHADER below,
-//   drawn by lib/region-shader.js). The template is not kept, because a
-//   target helper set to remove templates after picking targets would take
-//   the spell down with it.
-// - The caster gets the spell's effect for its minute. When the effect ends
-//   — expired, or removed by hand — the field goes; when the field is
-//   removed by hand, the effect goes with it.
+// - The map in it visibly bends (FIELD_SHADER below, drawn by
+//   lib/region-shader.js).
 // - In an encounter, a creature starting its turn in the field gets a chat
 //   message, seen only by its owners and the GM, with a button that rolls its
 //   Will save against the DC. A failure or critical failure slows it, as an
-//   effect that runs out at the end of its turn.
-//
-// Effects with a timer — the caster's minute, the slow's turn — are removed
-// by PF2e when they run out, and never by the module: both would delete the
-// same effect at the turn change, and the second deletion fails with an
-// error.
+//   effect that runs out at the end of its turn — removed by PF2e then, and
+//   never by the module: both would delete it at the turn change, and the
+//   second deletion fails with an error.
 //
 // All of it runs on the active GM's client, except the save itself, rolled
 // by whoever presses the button for the creature they own.
 
 import { MOD } from "../const.js";
 import { registerRegionShader } from "../lib/region-shader.js";
+import { registerSpellZone } from "../lib/spell-zone.js";
 
-const SLUG = "origin:item:slug:stagnate-time";
 const ICON = "systems/pf2e/icons/spells/stagnate-time.webp";
 const SLOWED = "Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3";
 const FIELD_NAME = "Stagnate Time";
 const FIELD_COLOR = "#8fb8ff";
-
-// Deleting a field or the caster's effect because the other has gone; the
-// hooks that tie the two together leave such deletions alone.
-const ENDING = `${MOD}StagnateEnding`;
 
 // What the field looks like: the map inside it rocks in a slow swirl, faint
 // rings creep out from the centre, its colour drains to a cold grey, and the
@@ -127,22 +116,26 @@ const FIELD_LOOK = {
   rimAmp: 0.06, rimSplit: 0.02, rimSpeed: 0.6, rimGlow: 0.15
 };
 
+let fields = null;
+
 export function registerStagnateTime() {
+  fields = registerSpellZone({
+    slug: "stagnate-time",
+    flag: "stagnateTime",
+    castFlag: "stagnateCast",
+    name: FIELD_NAME,
+    color: FIELD_COLOR,
+    icon: ICON,
+    effectSlug: "spell-effect-stagnate-time",
+    on: { tokenTurnStart: onTurnStart }
+  });
   registerRegionShader({ test: isField, fragment: FIELD_SHADER, uniforms: FIELD_LOOK });
-  Hooks.on("createRegion", onTemplatePlaced);
-  Hooks.on("deleteRegion", onFieldDeleted);
-  Hooks.on("deleteItem", onSpellEffectDeleted);
-  Hooks.on("updateCombat", onCombatUpdated);
   document.addEventListener("click", onSaveButton);
-  return { fields, endSpell };
+  return { fields: fields.zones, endSpell: fields.endSpell };
 }
 
 function isField(region) {
-  return !!region.getFlag(MOD, "stagnateTime");
-}
-
-function fields(scene = canvas.scene) {
-  return scene?.regions.filter(isField) ?? [];
+  return !!fields.zoneOf(region);
 }
 
 function report(err) {
@@ -151,164 +144,17 @@ function report(err) {
 }
 
 /* -------------------------------------------- */
-/*  Casting: template to field                  */
-/* -------------------------------------------- */
-
-// The caster's spell DC, from the spellcasting the spell was cast through;
-// failing that, the actor's own spell DC.
-function spellDC(spell, caster) {
-  return spell?.spellcasting?.statistic?.dc?.value ?? caster?.system?.attributes?.spellDC?.value ?? null;
-}
-
-function onTemplatePlaced(region) {
-  if (game.user !== game.users.activeGM) return;
-  if (!(region.flags?.pf2e?.origin?.rollOptions ?? []).includes(SLUG)) return;
-  castField(region).catch(report);
-}
-
-async function castField(template) {
-  const scene = template.parent;
-  const origin = template.flags.pf2e.origin;
-  const castId = template.flags.pf2e.messageId ?? foundry.utils.randomID();
-  const shape = template.shapes[0];
-
-  const caster = origin.actor ? await fromUuid(origin.actor) : null;
-  const spell = origin.uuid ? await fromUuid(origin.uuid) : null;
-  const dc = spellDC(spell, caster);
-  if (dc === null) ui.notifications.warn("Stagnate Time: could not find the caster's spell DC.");
-
-  // A template placed again from the same card moves the field.
-  const earlier = fields(scene).filter((f) => f.getFlag(MOD, "stagnateTime").castId === castId);
-  if (earlier.length) await scene.deleteEmbeddedDocuments("Region", earlier.map((f) => f.id), { [ENDING]: true });
-
-  await scene.createEmbeddedDocuments("Region", [{
-    name: FIELD_NAME,
-    color: FIELD_COLOR,
-    shapes: [{ type: "circle", x: shape.x, y: shape.y, radius: shape.radius, hole: false }],
-    visibility: CONST.REGION_VISIBILITY.LAYER,
-    flags: { [MOD]: { stagnateTime: { castId, caster: origin.actor ?? null, spell: origin.uuid ?? null, dc } } }
-  }]);
-  await template.delete();
-
-  if (caster && !spellEffect(caster, castId)) {
-    await caster.createEmbeddedDocuments("Item", [{
-      type: "effect",
-      name: `Spell Effect: ${FIELD_NAME}`,
-      img: ICON,
-      system: {
-        slug: "spell-effect-stagnate-time",
-        duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false },
-        tokenIcon: { show: true }
-      },
-      flags: { [MOD]: { stagnateCast: castId } }
-    }]);
-  }
-}
-
-function spellEffect(actor, castId) {
-  return actor?.items.find((i) => i.getFlag(MOD, "stagnateCast") === castId) ?? null;
-}
-
-/* -------------------------------------------- */
-/*  The spell's end                             */
-/* -------------------------------------------- */
-
-// The field and the effect of one cast, whichever is left.
-async function endSpell(castId, { scene = canvas.scene } = {}) {
-  const gone = fields(scene).filter((f) => f.getFlag(MOD, "stagnateTime").castId === castId);
-  const casterUuid = gone[0]?.getFlag(MOD, "stagnateTime").caster;
-  if (gone.length) await scene.deleteEmbeddedDocuments("Region", gone.map((f) => f.id), { [ENDING]: true });
-  const caster = casterUuid ? fromUuidSync(casterUuid) : null;
-  const effect = spellEffect(caster, castId);
-  if (effect) await effect.delete({ [ENDING]: true });
-}
-
-// The caster's effect is gone — expired and removed, or deleted by hand.
-function onSpellEffectDeleted(item, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const castId = item.getFlag(MOD, "stagnateCast");
-  if (!castId) return;
-  for (const scene of game.scenes) {
-    const gone = fields(scene).filter((f) => f.getFlag(MOD, "stagnateTime").castId === castId);
-    if (gone.length) scene.deleteEmbeddedDocuments("Region", gone.map((f) => f.id), { [ENDING]: true }).catch(report);
-  }
-}
-
-// The field is deleted by hand: the spell is over.
-function onFieldDeleted(region, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const field = region.getFlag(MOD, "stagnateTime");
-  if (!field) return;
-  const caster = field.caster ? fromUuidSync(field.caster) : null;
-  spellEffect(caster, field.castId)?.delete({ [ENDING]: true }).catch(report);
-}
-
-// A field whose caster's effect is missing is ended — the effect deleted
-// while the GM was away, say. An effect running out on its timer is PF2e's to
-// delete, never the module's: both deletions would go out at the turn change,
-// and the second would be refused with an error. Its deletion then takes the
-// field with it.
-async function endLapsedFields(scene) {
-  for (const field of fields(scene)) {
-    const { castId, caster } = field.getFlag(MOD, "stagnateTime");
-    if (!caster) continue;
-    if (!spellEffect(fromUuidSync(caster), castId)) await endSpell(castId, { scene });
-  }
-}
-
-/* -------------------------------------------- */
 /*  Turns: the save and the slow                */
 /* -------------------------------------------- */
 
-// A new turn has begun — the first of the encounter included, which the
-// encounter's own start hook announces before the encounter counts as
-// started. Taken from the update itself, after it has gone through.
-function onCombatUpdated(combat, changed) {
-  if (!("turn" in changed) && !("round" in changed)) return;
-  onTurnStart(combat);
-}
-
-// The start of a turn, on the active GM's client. The two steps stand on
-// their own, so that ending a field can never keep the next creature from
-// being asked for its save.
-function onTurnStart(combat) {
-  if (game.user !== game.users.activeGM || !combat?.started) return;
-  const scene = combat.scene ?? canvas.scene;
-  if (!scene) return;
-  endLapsedFields(scene).catch(report);
-  askTurnSave(scene, combat).catch(report);
-}
-
-async function askTurnSave(scene, combat) {
-  const token = combat.combatant?.token;
-  if (!token || token.parent !== scene || !token.actor) return;
-  const holding = fields(scene).filter((f) => isInside(token, f));
-  if (!holding.length) return;
-
-  // Inside more than one field, the hardest save is the one that counts.
-  const field = holding
-    .map((f) => f.getFlag(MOD, "stagnateTime"))
-    .sort((a, b) => (b.dc ?? 0) - (a.dc ?? 0))[0];
-  await askSave(token, field);
-}
-
-// Whether a creature is in the field: any square it takes up has its centre
-// inside the circle, the way a burst is measured. Worked out here rather than
-// read from the region's own list of tokens, which Foundry brings up to date
-// only as tokens move, and so misses a creature that was already standing
-// there when the field appeared.
-function isInside(token, field) {
-  const shape = field.shapes?.[0];
-  if (!shape?.radius) return false;
-  const size = token.parent.grid.size;
-  for (let i = 0; i < Math.max(token.width, 1); i++) {
-    for (let j = 0; j < Math.max(token.height, 1); j++) {
-      const x = token.x + (i + 0.5) * size;
-      const y = token.y + (j + 0.5) * size;
-      if (Math.hypot(x - shape.x, y - shape.y) <= shape.radius) return true;
-    }
-  }
-  return false;
+// A creature beginning its turn in a field. Inside more than one, the
+// hardest save is the one that counts: only that field asks.
+async function onTurnStart({ region, zone, token }) {
+  const hardest = [...(token.regions ?? [])]
+    .filter(isField)
+    .sort((a, b) => (fields.zoneOf(b).dc ?? 0) - (fields.zoneOf(a).dc ?? 0) || a.id.localeCompare(b.id))[0];
+  if (hardest && hardest !== region) return;
+  await askSave(token, zone);
 }
 
 // A message to the creature's owners and the GM, with the button that rolls

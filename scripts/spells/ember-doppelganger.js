@@ -14,8 +14,9 @@
 //   size and side, drawn as ash and smouldering embers in a haze of smoke
 //   (EMBER_SHADER below, put on the token by lib/token-shader.js on every
 //   client), and giving off a little flickering firelight.
-// - The spell's effect on the caster for its minute. When the effect ends —
-//   run out, or removed by hand — the Hussar goes; when the Hussar is
+// - The spell's effect on the caster for its minute, which the Hussar lasts
+//   exactly as long as (lib/spell-duration.js): when the effect ends — run
+//   out, removed by hand, or let lapse — the Hussar goes; when the Hussar is
 //   destroyed or its token deleted, the effect goes with it.
 //
 // The spell's burst stays PF2e's own template. When its damage is rolled from
@@ -32,10 +33,6 @@
 // Hussar and its fireball is hurled by the cast's Hussar. Letting the spell
 // lapse deletes the caster's effect, and the Hussar goes with it.
 //
-// The caster's effect runs on a PF2e timer and is removed by PF2e when it runs
-// out, never by the module, for the same reason as Stagnate Time's: both
-// would delete it at the turn change, and the second deletion fails.
-//
 // All of it runs on the active GM's client: a player can place a template,
 // but cannot create actors or tokens.
 
@@ -43,6 +40,7 @@ import { MOD } from "../const.js";
 import { registerDamageBurst } from "../lib/damage-burst.js";
 import { handlePlacement, placedCell, squarePlacement, squareTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
+import { registerSpellDuration } from "../lib/spell-duration.js";
 import { onSustain, postSpellCard } from "../lib/sustain.js";
 import { registerTokenShader } from "../lib/token-shader.js";
 import { playFireball, preloadFireball, rankForDamage } from "./fireball.js";
@@ -53,10 +51,6 @@ const NAME = "Ember Hussar";
 const SPELL_NAME = "Ember Doppelgänger";
 const ICON = "icons/magic/fire/elemental-fire-humanoid.webp";
 const SUMMON_COLOR = "#ff6a1a";
-
-// Deleting the Hussar or the caster's effect because the other has gone; the
-// hooks that tie the two together leave such deletions alone.
-const ENDING = `${MOD}EmberEnding`;
 
 // AC 10 and 50 Hit Points, 10 more for every rank above 5; it Strides 30 feet.
 const BASE_RANK = 5;
@@ -210,7 +204,15 @@ const EMBER_LOOK = {
 // reach, and its warp on top of it.
 const PADDING = 0.2;
 
+let duration = null;
+
 export function registerEmberDoppelganger() {
+  duration = registerSpellDuration({
+    name: SPELL_NAME,
+    castFlag: "emberCast",
+    documentName: "Token",
+    castOf: (token) => (isHussar(token) ? token.flags[MOD] : null)
+  });
   registerTokenShader({ test: isHussar, fragment: EMBER_SHADER, uniforms: EMBER_LOOK, padding: PADDING });
   handlePlacement(SLUG, {
     // The burst carries the same roll option and is PF2e's: a circle, where
@@ -231,9 +233,7 @@ export function registerEmberDoppelganger() {
   onSustain(SPELL_SLUG, sustained);
   Hooks.on("createRegion", onSummonPlaced);
   Hooks.on("updateActor", onHussarDamaged);
-  Hooks.on("deleteToken", onHussarDeleted);
-  Hooks.on("deleteItem", onSpellEffectDeleted);
-  return { hussarsOf, endSpell };
+  return { hussarsOf, endSpell: duration.endSpell };
 }
 
 function isHussar(token) {
@@ -242,9 +242,7 @@ function isHussar(token) {
 
 // The Hussar of one cast, on every scene.
 function hussarsOf(castId) {
-  if (!castId) return [];
-  return game.scenes.contents.flatMap((s) =>
-    s.tokens.filter((t) => isHussar(t) && t.getFlag(MOD, "castId") === castId));
+  return duration.placed(castId);
 }
 
 // The cast a chat card belongs to: the card of the cast itself, or a card
@@ -252,10 +250,6 @@ function hussarsOf(castId) {
 function castOf(card) {
   if (!card) return null;
   return game.messages.get(card)?.getFlag(MOD, "emberCast") ?? card;
-}
-
-function spellEffect(actor, castId) {
-  return actor?.items.find((i) => i.getFlag(MOD, "emberCast") === castId) ?? null;
 }
 
 function report(err) {
@@ -316,23 +310,13 @@ async function summon(scene, castId, cell, origin) {
   // The spell's origin on the effect is what PF2e Auto Action Tracker looks
   // for when the spell is let lapse: it deletes the effect, and the Hussar
   // goes with it.
-  if (caster && !spellEffect(caster, castId)) {
-    await caster.createEmbeddedDocuments("Item", [{
-      type: "effect",
-      name: `Spell Effect: ${SPELL_NAME}`,
-      img: ICON,
-      system: {
-        slug: "spell-effect-ember-doppelganger",
-        level: { value: rank },
-        duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false },
-        tokenIcon: { show: true }
-      },
-      flags: {
-        [MOD]: { emberCast: castId },
-        ...(origin.uuid ? { pf2e: { origin: { uuid: origin.uuid } } } : {})
-      }
-    }]);
-  }
+  await duration.startEffect(caster, castId, {
+    name: `Spell Effect: ${SPELL_NAME}`,
+    img: ICON,
+    slug: "spell-effect-ember-doppelganger",
+    rank,
+    origin: origin.uuid ?? null
+  });
 }
 
 // The caster's token the spell was cast from — the one speaking on the card —
@@ -419,14 +403,14 @@ function blast(shot) {
 // map; with none left there is nothing to sustain.
 async function sustained({ actor, spell }) {
   const effect = actor.items.find((i) => {
-    const castId = i.getFlag(MOD, "emberCast");
+    const castId = duration.castOfEffect(i);
     return castId && hussarsOf(castId).length;
   });
   if (!effect) {
     ui.notifications.warn(`${SPELL_NAME}: ${actor.name} has no ${NAME} to sustain.`);
     return;
   }
-  const castId = effect.getFlag(MOD, "emberCast");
+  const castId = duration.castOfEffect(effect);
   const cast = game.messages.get(castId);
   await postSpellCard(spell, {
     castRank: cast?.flags?.pf2e?.origin?.castRank ?? effect.system.level?.value ?? spell.rank,
@@ -436,23 +420,8 @@ async function sustained({ actor, spell }) {
 }
 
 /* -------------------------------------------- */
-/*  The spell's end                             */
+/*  Destroyed                                   */
 /* -------------------------------------------- */
-
-// The Hussar and the caster's effect of one cast, whichever is left.
-async function endSpell(castId) {
-  const tokens = hussarsOf(castId);
-  const casterUuid = tokens[0]?.getFlag(MOD, "caster");
-  await removeHussars(tokens);
-  const effect = spellEffect(casterUuid ? fromUuidSync(casterUuid) : null, castId);
-  if (effect) await effect.delete({ [ENDING]: true });
-}
-
-async function removeHussars(tokens, options = { [ENDING]: true }) {
-  for (const [scene, list] of Map.groupBy(tokens, (t) => t.parent)) {
-    await scene.deleteEmbeddedDocuments("Token", list.map((t) => t.id), options);
-  }
-}
 
 // The Hussar at 0 Hit Points is destroyed, and its token deleted as if by
 // hand, so that the spell ends with it.
@@ -461,22 +430,5 @@ function onHussarDamaged(actor, changes) {
   if (!actor.getFlag(MOD, "emberHussar")) return;
   if (foundry.utils.getProperty(changes, "system.attributes.hp") === undefined) return;
   if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
-  removeHussars(hussarsOf(actor.getFlag(MOD, "castId")), {}).catch(report);
-}
-
-// The Hussar is gone — destroyed, or deleted by hand: the spell is over.
-function onHussarDeleted(token, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  if (!isHussar(token)) return;
-  const caster = token.getFlag(MOD, "caster");
-  spellEffect(caster ? fromUuidSync(caster) : null, token.getFlag(MOD, "castId"))
-    ?.delete({ [ENDING]: true }).catch(report);
-}
-
-// The caster's effect is gone — run out and removed by PF2e, or deleted by
-// hand: the Hussar goes.
-function onSpellEffectDeleted(item, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const castId = item.getFlag(MOD, "emberCast");
-  if (castId) removeHussars(hussarsOf(castId)).catch(report);
+  duration.remove(hussarsOf(actor.getFlag(MOD, "castId")), { ending: false }).catch(report);
 }

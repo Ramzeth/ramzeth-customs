@@ -50,6 +50,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every spell with a duration ties what it leaves on the map to the spell's
+  effect on its caster the same way (`scripts/lib/spell-duration.js`): the
+  zones, the Ember Hussar, the Wall of Force and the orbs of Light. The
+  effect ending removes them, their going removes the effect, and any whose
+  effect has gone missing is ended as a turn begins on its scene — now the
+  Ember Hussar, the Wall of Force and the orbs too, not only the zones.
+- Sliding Blocks now give the caster the spell's effect for its 10 minutes,
+  tied to the blocks the same way: when it ends or lapses in PF2e Auto Action
+  Tracker, the cast's blocks go silently, and when the last block is
+  destroyed, the effect goes too. The GM's button on the card removes both.
+  Blocks placed before the update are not tied to anything and still go only
+  by that button.
+- Stagnate Time, Awaken Entropy and Rust Cloud share one mechanism for their
+  zones (`scripts/lib/spell-zone.js`): casting from the template, the tie to
+  the caster's effect, and hearing creatures through Foundry's region events,
+  once a turn at most. Stagnate Time now hears a creature beginning its turn
+  in its field that way too, instead of measuring it itself; a field placed
+  before the update asks no saves, and is cast again.
+- Awaken Entropy and Rust Cloud in Ramzeth Spells have the system's save,
+  damage and heightening again, as in PF2e 8.7.2, so their sheets and cards
+  read "Defense basic Fortitude". Their cast cards still keep only the
+  button placing the burst: the Save and Damage buttons, and PF2e Toolbelt's
+  targets on the card, are hidden (`scripts/lib/cast-card.js`), since each
+  creature's damage and save come through the module's cards. Awaken
+  Entropy's text and source are brought up to the remastered Dark Archive.
 - Awaken Entropy's damage card is now the module's shared one
   (`scripts/lib/damage-card.js`), used by Rust Cloud as well. Entropy cards
   posted before the update no longer roll.
@@ -59,6 +84,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A creature already standing in Rust Cloud or Awaken Entropy when it was
+  cast was not heard beginning its turn there, and got no damage card, until
+  it moved or the zone grew: Foundry could leave the new zone off the
+  creature's list of regions while the template was swapped for it. Every
+  token's list is now worked out afresh once the swap is done.
+- In an encounter not tied to a scene, Awaken Entropy could grow on every
+  Sustain, more than once a turn and on the turn it was cast.
+- Sliding Blocks placed in quick succession could each make their own block
+  actor, and could go past six: the GM now builds them one at a time.
 - A spell attack against a wall the module raises, turned against a DC other
   than AC — against Reflex or Fortitude by a Shadow Signet — found no DC and
   hit nothing. Every such wall now has Fortitude, Reflex and Will at +0, each a

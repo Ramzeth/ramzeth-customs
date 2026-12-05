@@ -58,18 +58,35 @@ system:
   duration:
     value: 1 minute
     sustained: false
-  damage: {}
-  defense: null
+  damage:
+    kmgVwzdXySlwrW7I:
+      applyMod: false
+      category: null
+      formula: 5d10
+      kinds:
+        - damage
+      materials: []
+      type: slashing
+  defense:
+    save:
+      basic: true
+      statistic: fortitude
   cost:
     value: ''
   location:
     value: null
   counteraction: false
+  heightening:
+    area: 0
+    damage:
+      kmgVwzdXySlwrW7I: 1d10
+    interval: 2
+    type: interval
 type: spell
 _stats:
   coreVersion: '14.367'
   systemId: pf2e
-  systemVersion: 8.4.1
+  systemVersion: 8.7.2
   compendiumSource: Compendium.pf2e.spells-srd.Item.yy2K51kK3a60rRIe
   duplicateSource: null
 effects: []

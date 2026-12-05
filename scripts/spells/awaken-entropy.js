@@ -6,39 +6,31 @@
 // does not take void damage. Each turn after the first, sustaining it grows
 // it: 10 feet more of radius, to 40, and a step up in damage die, to d12.
 //
-// The spell is forked into Ramzeth Spells without its damage, its save and
-// its two variants — void, and force for the immune — so that its chat card
-// carries nothing but PF2e's button for the 10-foot burst: the module picks
-// the damage type for each creature, and rolls the damage and the save
-// itself. Placing the burst sets everything up:
+// The spell is forked into Ramzeth Spells without its two variants — void,
+// and force for the immune — since the module picks the damage type for each
+// creature. Its save and damage stay as the system has them, but its chat
+// card keeps only PF2e's button for the 10-foot burst (lib/cast-card.js): the
+// module rolls the damage and the save itself.
 //
-// - The template is swapped for a zone: a region of the same circle, hidden
-//   from everyone, where the map blurs, fades and darkens as if decaying
-//   (ENTROPY_SHADER below, drawn by lib/region-shader.js), more with each
-//   step the spell grows. On the ground in it lies a portal of violet energy
-//   round a dark core, the spell's own picture — JB2A's, drawn under the
-//   tokens by lib/region-video.js — its ring at the zone's edge, growing with
-//   it. The template is not kept, because a target helper set to remove
-//   templates after picking targets would take the spell down with it.
-// - The zone hears through Foundry's own region events (lib/region-events.js)
-//   when a creature moves into it — passing through included — or begins its
-//   turn in it; a creature is hurt by it once a turn at most, in an
-//   encounter. Creatures standing in it when it appears, or that it grows
-//   over, are first hurt when their turn begins.
-// - Each time, the caster's owners and the GM get a card naming the creature,
+// The burst becomes a zone, as every such spell's does (lib/spell-zone.js):
+// cast, tied to the caster's effect for its minute — let lapse in PF2e Auto
+// Action Tracker, it ends the zone — and hearing creatures enter it, passing
+// through included, or begin their turn in it, once a turn at most. Creatures
+// standing in it when it appears, or that it grows over, are first hurt when
+// their turn begins. Of its own:
+//
+// - The map in it blurs, fades and darkens as if decaying (ENTROPY_SHADER
+//   below, drawn by lib/region-shader.js), more with each step the spell
+//   grows. On the ground in it lies a portal of violet energy round a dark
+//   core, the spell's own picture — JB2A's, drawn under the tokens by
+//   lib/region-video.js — its ring at the zone's edge, growing with it.
+// - Each creature it touches gets a card for the caster's owners and the GM,
 //   with a button that rolls the damage — the caster's to roll, as for any of
 //   their spells. The roll is posted as a PF2e damage message whose target is
 //   that creature, carrying the save for PF2e Toolbelt's target helper: the
 //   save is rolled from the message, and the damage applied from it, by the
-//   same buttons as any spell's.
-// - The caster gets the spell's effect for its minute. When the effect ends —
-//   run out, removed by hand, or let lapse in PF2e Auto Action Tracker — the
-//   zone goes; when the zone is removed by hand, the effect goes with it.
-//   Sustaining it through the tracker grows it (lib/sustain.js).
-//
-// The caster's effect runs on a PF2e timer and is removed by PF2e when it runs
-// out, never by the module: both would delete it at the turn change, and the
-// second deletion fails.
+//   same buttons as any spell's (lib/damage-card.js).
+// - Sustaining it through the tracker grows it (lib/sustain.js).
 //
 // All of it runs on the active GM's client, but the damage, rolled by whoever
 // owns the caster, and the saves, rolled from the messages by whoever owns
@@ -46,22 +38,17 @@
 
 import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
+import { areaOnlyCastCard } from "../lib/cast-card.js";
 import { postDamageCard } from "../lib/damage-card.js";
-import { registerZone, zoneBehavior } from "../lib/region-events.js";
 import { registerRegionShader } from "../lib/region-shader.js";
 import { registerRegionVideo } from "../lib/region-video.js";
+import { registerSpellZone, turnKey } from "../lib/spell-zone.js";
 import { onSustain } from "../lib/sustain.js";
 
 const SPELL_SLUG = "awaken-entropy";
-const SLUG = `origin:item:slug:${SPELL_SLUG}`;
 const ICON = "systems/pf2e/icons/spells/awaken-entropy.webp";
 const FIELD_NAME = "Awaken Entropy";
 const FIELD_COLOR = "#6b3fa0";
-const ZONE = "awakenEntropy";
-
-// Deleting a zone or the caster's effect because the other has gone; the
-// hooks that tie the two together leave such deletions alone.
-const ENDING = `${MOD}EntropyEnding`;
 
 // 8d6 at rank 6 and a die more for each rank above. Each growth adds the
 // starting radius again and steps the die up, three times at most.
@@ -176,7 +163,25 @@ const ENTROPY_LOOK = {
   tint: [0.8, 0.74, 0.88], deep: [0.62, 0.52, 0.72], glow: [0.55, 0.38, 0.85]
 };
 
+let zones = null;
+
 export function registerAwakenEntropy() {
+  zones = registerSpellZone({
+    slug: SPELL_SLUG,
+    flag: "entropy",
+    castFlag: "entropyCast",
+    zone: "awakenEntropy",
+    name: FIELD_NAME,
+    color: FIELD_COLOR,
+    icon: ICON,
+    effectSlug: "spell-effect-awaken-entropy",
+    tracked: true,
+    make: makeZone,
+    on: {
+      tokenMoveIn: ({ zone, token }) => askDamage(zone, token, "enters"),
+      tokenTurnStart: ({ zone, token }) => askDamage(zone, token, "begins its turn in")
+    }
+  });
   registerRegionShader({
     test: isField,
     fragment: ENTROPY_SHADER,
@@ -184,33 +189,18 @@ export function registerAwakenEntropy() {
     uniformsFor: (region) => ({ stage: fieldOf(region)?.stage ?? 0 })
   });
   registerRegionVideo({ test: isField, src: ASSETS.awakenEntropy.portal, share: PORTAL_RING, opacity: PORTAL_OPACITY });
-  registerZone(ZONE, {
-    tokenMoveIn: (event, region) => strike(region, event.data.token, "enters"),
-    tokenTurnStart: (event, region) => strike(region, event.data.token, "begins its turn in", event.data.combat)
-  });
   onSustain(SPELL_SLUG, sustained);
-  Hooks.on("createRegion", onTemplatePlaced);
-  Hooks.on("deleteRegion", onFieldDeleted);
-  Hooks.on("deleteItem", onSpellEffectDeleted);
-  Hooks.on("updateCombat", onCombatUpdated);
+  areaOnlyCastCard(SPELL_SLUG);
   Hooks.on("canvasReady", sweepOldPortals);
-  return { fields, grow, endSpell };
+  return { fields: zones.zones, grow, endSpell: zones.endSpell };
 }
 
 function fieldOf(region) {
-  return region.getFlag(MOD, "entropy") ?? null;
+  return zones.zoneOf(region);
 }
 
 function isField(region) {
   return !!fieldOf(region);
-}
-
-function fields(scene = canvas.scene) {
-  return scene?.regions.filter(isField) ?? [];
-}
-
-function spellEffect(actor, castId) {
-  return actor?.items.find((i) => i.getFlag(MOD, "entropyCast") === castId) ?? null;
 }
 
 function report(err) {
@@ -218,114 +208,19 @@ function report(err) {
   ui.notifications.error(`${FIELD_NAME}: ${err.message}`);
 }
 
-// The encounter running on a scene, and where it stands: a turn's key, or
-// null outside an encounter.
-function turnKey(scene, combat = null) {
-  combat ??= game.combats.find((c) => c.started && c.scene === scene) ?? null;
-  return combat?.started ? `${combat.id}.${combat.round}.${combat.turn}` : null;
-}
-
-/* -------------------------------------------- */
-/*  Casting: template to zone                   */
-/* -------------------------------------------- */
-
-// The caster's spell DC, from the spellcasting the spell was cast through;
-// failing that, the actor's own spell DC.
-function spellDC(spell, caster) {
-  return spell?.spellcasting?.statistic?.dc?.value ?? caster?.system?.attributes?.spellDC?.value ?? null;
-}
-
-function onTemplatePlaced(region) {
-  if (game.user !== game.users.activeGM) return;
-  if (!(region.flags?.pf2e?.origin?.rollOptions ?? []).includes(SLUG)) return;
-  if (!region.shapes?.[0]?.radius) return;
-  castField(region).catch(report);
-}
-
-async function castField(template) {
-  const scene = template.parent;
-  const origin = template.flags.pf2e.origin;
-  const castId = template.flags.pf2e.messageId ?? foundry.utils.randomID();
-  const shape = template.shapes[0];
-
-  const caster = origin.actor ? await fromUuid(origin.actor) : null;
-  const spell = origin.uuid ? await fromUuid(origin.uuid) : null;
-  const dc = spellDC(spell, caster);
-  if (dc === null) ui.notifications.warn(`${FIELD_NAME}: could not find the caster's spell DC.`);
-
-  // A template placed again from the same card moves the zone, as grown as
-  // it was.
-  const earlier = fields(scene).filter((f) => fieldOf(f).castId === castId);
-  const stage = earlier.length ? fieldOf(earlier[0]).stage : 0;
-  if (earlier.length) await scene.deleteEmbeddedDocuments("Region", earlier.map((f) => f.id), { [ENDING]: true });
-
-  await scene.createEmbeddedDocuments("Region", [{
-    name: FIELD_NAME,
-    color: FIELD_COLOR,
-    shapes: [{ type: "circle", x: shape.x, y: shape.y, radius: shape.radius * (stage + 1), hole: false }],
-    visibility: CONST.REGION_VISIBILITY.LAYER,
-    behaviors: [zoneBehavior(ZONE)],
-    flags: {
-      [MOD]: {
-        entropy: {
-          castId,
-          caster: origin.actor ?? null,
-          spell: origin.uuid ?? null,
-          dc,
-          rank: origin.castRank ?? BASE_RANK,
-          stage,
-          baseRadius: shape.radius,
-          castTurn: turnKey(scene),
-          grownTurn: null
-        }
-      }
-    }
-  }]);
-  await template.delete();
-
-  // The spell's origin on the effect is what PF2e Auto Action Tracker looks
-  // for when the spell is let lapse: it deletes the effect, and the zone goes
-  // with it.
-  if (caster && !spellEffect(caster, castId)) {
-    await caster.createEmbeddedDocuments("Item", [{
-      type: "effect",
-      name: `Spell Effect: ${FIELD_NAME}`,
-      img: ICON,
-      system: {
-        slug: "spell-effect-awaken-entropy",
-        level: { value: origin.castRank ?? BASE_RANK },
-        duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false },
-        tokenIcon: { show: true }
-      },
-      flags: {
-        [MOD]: { entropyCast: castId },
-        ...(origin.uuid ? { pf2e: { origin: { uuid: origin.uuid } } } : {})
-      }
-    }]);
-  }
+// The zone's own part: its growth. A template placed again from the same card
+// moves the zone as grown as it was.
+function makeZone({ scene, shape, earlier }) {
+  const stage = earlier?.stage ?? 0;
+  return {
+    radius: shape.radius * (stage + 1),
+    data: { stage, baseRadius: shape.radius, castTurn: turnKey(scene), grownTurn: null }
+  };
 }
 
 /* -------------------------------------------- */
 /*  The zone's harm                             */
 /* -------------------------------------------- */
-
-// Who has been hurt this turn: zone and token, to the turn's key.
-const struck = new Map();
-
-// A creature entering the zone, or beginning its turn in it. Once a turn at
-// most, in an encounter; outside one, every time.
-async function strike(region, token, how, combat = null) {
-  const field = fieldOf(region);
-  const actor = token?.actor;
-  if (!field || !actor?.isOfType("creature") || actor.isDead) return;
-  const turn = turnKey(region.parent, combat);
-  const key = `${region.id}.${token.id}`;
-  if (turn) {
-    if (struck.get(key) === turn) return;
-    struck.set(key, turn);
-  }
-  await askDamage(region, field, token, how).catch(report);
-}
 
 // Void harms what lives; a creature healed by it, as the undead are, or
 // immune to it, as constructs are, takes force instead.
@@ -337,7 +232,7 @@ function takesVoid(actor) {
 // The card asking the caster for the damage (lib/damage-card.js), with the
 // damage as it stands now: the dice of the zone's present stage, the type for
 // this creature.
-async function askDamage(region, field, token, how) {
+async function askDamage(field, token, how) {
   const caster = field.caster ? fromUuidSync(field.caster) : null;
   const spell = field.spell ? fromUuidSync(field.spell) : null;
   const dice = BASE_DICE + Math.max((field.rank ?? BASE_RANK) - BASE_RANK, 0);
@@ -362,7 +257,7 @@ async function askDamage(region, field, token, how) {
 // zones grow.
 async function sustained({ actor }) {
   for (const scene of game.scenes) {
-    for (const region of fields(scene)) {
+    for (const region of zones.zones(scene)) {
       if (fieldOf(region).caster === actor.uuid) await grow(region).catch(report);
     }
   }
@@ -396,39 +291,8 @@ async function grow(region) {
 }
 
 /* -------------------------------------------- */
-/*  The spell's end                             */
+/*  Portals of earlier versions                 */
 /* -------------------------------------------- */
-
-// The zone and the effect of one cast, whichever is left.
-async function endSpell(castId, { scene = canvas.scene } = {}) {
-  const gone = fields(scene).filter((f) => fieldOf(f).castId === castId);
-  const casterUuid = gone[0] ? fieldOf(gone[0]).caster : null;
-  if (gone.length) await scene.deleteEmbeddedDocuments("Region", gone.map((f) => f.id), { [ENDING]: true });
-  const effect = spellEffect(casterUuid ? fromUuidSync(casterUuid) : null, castId);
-  if (effect) await effect.delete({ [ENDING]: true });
-}
-
-// The caster's effect is gone — run out, deleted by hand, or let lapse.
-function onSpellEffectDeleted(item, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const castId = item.getFlag(MOD, "entropyCast");
-  if (!castId) return;
-  for (const scene of game.scenes) {
-    const gone = fields(scene).filter((f) => fieldOf(f).castId === castId);
-    if (gone.length) scene.deleteEmbeddedDocuments("Region", gone.map((f) => f.id), { [ENDING]: true }).catch(report);
-  }
-}
-
-// The zone is gone: whoever it hurt is forgotten, and when it was deleted by
-// hand, the spell is over.
-function onFieldDeleted(region, options) {
-  const field = fieldOf(region);
-  if (!field) return;
-  for (const key of [...struck.keys()]) if (key.startsWith(`${region.id}.`)) struck.delete(key);
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const caster = field.caster ? fromUuidSync(field.caster) : null;
-  spellEffect(caster, field.castId)?.delete({ [ENDING]: true }).catch(report);
-}
 
 // Portals an earlier version of the module played as persistent Sequencer
 // effects, named after their zones, are ended on the scene the active GM
@@ -439,17 +303,5 @@ function sweepOldPortals() {
   for (const effect of Sequencer.EffectManager.getEffects({ sceneId: canvas.scene.id })) {
     const name = effect.data?.name ?? "";
     if (name.startsWith(`${MOD}-entropy-`)) Sequencer.EffectManager.endEffects({ name }).catch(report);
-  }
-}
-
-// A zone whose caster's effect is missing is ended — the effect deleted
-// while the GM was away, say. Checked as each turn begins.
-function onCombatUpdated(combat, changed) {
-  if (!("turn" in changed) && !("round" in changed)) return;
-  if (game.user !== game.users.activeGM || !combat?.started) return;
-  const scene = combat.scene ?? canvas.scene;
-  for (const region of fields(scene)) {
-    const { castId, caster } = fieldOf(region);
-    if (caster && !spellEffect(fromUuidSync(caster), castId)) endSpell(castId, { scene }).catch(report);
   }
 }

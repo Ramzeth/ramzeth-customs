@@ -4,8 +4,16 @@
 // the spell's description, and each placed square becomes a block straight
 // away: a token that carries the picture and the block's Hit Points, with
 // eight walls attached to it that follow wherever the token is dragged.
-// Sustaining the spell is simply dragging blocks. A block reduced to 0 Hit
-// Points, or whose token is deleted, is gone together with its walls.
+// Moving blocks as the spell is sustained is simply dragging them. A block
+// reduced to 0 Hit Points, or whose token is deleted, is gone together with
+// its walls.
+//
+// The first block of a cast gives the caster the spell's effect for its ten
+// minutes, which the blocks last exactly as long as (lib/spell-duration.js):
+// when the effect ends — run out, removed by hand, or let lapse in PF2e Auto
+// Action Tracker — the cast's blocks go, silently; when its last block is
+// destroyed, the effect goes with it. The GM's button on the card ends the
+// spell the same way.
 
 import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
@@ -13,13 +21,13 @@ import { attach } from "../lib/attach.js";
 import { playSound } from "../lib/effects.js";
 import { handlePlacement, placedCell, squarePlacement, squareTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
-
-// Marks a deletion as the spell ending rather than a block being destroyed,
-// so the clean-up is silent.
-const CLEARING = `${MOD}Clear`;
+import { registerSpellDuration, SPELL_ENDING } from "../lib/spell-duration.js";
 
 const SLUG = "origin:item:slug:sliding-blocks";
+const NAME = "Sliding Blocks";
+const ICON = "systems/pf2e/icons/spells/hologram-cube.webp";
 const BLOCK_COLOR = "#8a7a5c";
+const DURATION_MINUTES = 10;
 
 // Levitation needs walls with a height, which core v14 does not have. With
 // the Wall Height module the block's walls span exactly the block's own
@@ -46,7 +54,15 @@ const HP_PER_HEIGHTENING = 10;
 // 10, as its AC.
 const BLOCK_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { value: 0 } };
 
+let duration = null;
+
 export function registerSlidingBlocks() {
+  duration = registerSpellDuration({
+    name: NAME,
+    castFlag: "blocksCast",
+    documentName: "Token",
+    castOf: (token) => (token.getFlag(MOD, "slidingBlock") ? token.flags[MOD] : null)
+  });
   document.addEventListener("click", onButtonClick);
   handlePlacement(SLUG, {
     shape: (data) => squareTemplate(data, { color: BLOCK_COLOR }),
@@ -70,11 +86,21 @@ export function registerSlidingBlocks() {
 //
 // The template is removed whatever happens: it was a marker, and leaving it
 // would put a coloured square under a block that is already there.
-async function onBlockPlaced(region) {
-  if (game.user !== game.users.activeGM) return;
-  const origin = region.flags?.pf2e?.origin;
-  if (!(origin?.rollOptions ?? []).includes(SLUG)) return;
+//
+// Blocks are built one at a time. The player places squares in a run, faster
+// than a block is built, and two built at once would each make the cast's
+// actor and the caster's effect, and both count the blocks before either is
+// there.
+let building = Promise.resolve();
 
+function onBlockPlaced(region) {
+  if (game.user !== game.users.activeGM) return;
+  if (!(region.flags?.pf2e?.origin?.rollOptions ?? []).includes(SLUG)) return;
+  building = building.then(() => buildBlock(region));
+}
+
+async function buildBlock(region) {
+  const origin = region.flags.pf2e.origin;
   const scene = region.parent;
   const messageId = region.flags.pf2e.messageId;
 
@@ -146,7 +172,8 @@ function cubeWalls({ x, y, width: w, height: h }, range = null) {
 // token's art travels with the drag preview, while anything attached only
 // catches up after the drop.
 async function createBlock(scene, messageId, centre, origin) {
-  const actor = await ensureBlockActor(messageId, origin);
+  const caster = origin?.actor ? await fromUuid(origin.actor) : null;
+  const actor = await ensureBlockActor(messageId, origin, caster);
   const size = scene.grid.size;
   const levitates = wallHeightActive();
 
@@ -172,7 +199,7 @@ async function createBlock(scene, messageId, centre, origin) {
     bar1: { attribute: "attributes.hp" },
     displayName: CONST.TOKEN_DISPLAY_MODES.HOVER,
     disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL,
-    flags: { [MOD]: { castId: messageId, slidingBlock: true }, ...heightFlags }
+    flags: { [MOD]: { castId: messageId, slidingBlock: true, caster: origin?.actor ?? null }, ...heightFlags }
   }]);
 
   // The walls are laid around where the token actually landed, read back
@@ -186,6 +213,18 @@ async function createBlock(scene, messageId, centre, origin) {
   await attach(token, {
     walls: cubeWalls({ x: c.x - size / 2, y: c.y - size / 2, width: size, height: size }, range)
   });
+
+  // The spell's origin on the effect is what PF2e Auto Action Tracker looks
+  // for when the spell is let lapse: it deletes the effect, and the blocks go
+  // with it.
+  await duration.startEffect(caster, messageId, {
+    name: `Spell Effect: ${NAME}`,
+    img: ICON,
+    slug: "spell-effect-sliding-blocks",
+    rank: origin?.castRank ?? BASE_RANK,
+    duration: { value: DURATION_MINUTES, unit: "minutes" },
+    origin: origin?.uuid ?? null
+  });
 }
 
 function blockHitPoints(rank) {
@@ -198,15 +237,13 @@ function blockHitPoints(rank) {
 // Owned by whoever owns the caster. Unlinked tokens take their ownership from
 // the actor, and without it the player could not drag the blocks they
 // conjured.
-async function ensureBlockActor(messageId, origin) {
+async function ensureBlockActor(messageId, origin, caster) {
   const existing = game.actors.find((a) =>
     a.getFlag(MOD, "castId") === messageId && a.getFlag(MOD, "slidingBlocks"));
   if (existing) return existing;
 
   const rank = origin?.castRank ?? BASE_RANK;
   const hp = blockHitPoints(rank);
-
-  const caster = origin?.actor ? await fromUuid(origin.actor) : null;
 
   return CONFIG.Actor.documentClass.create({
     name: `Sliding Block (rank ${rank})`,
@@ -256,26 +293,26 @@ function onBlockDamaged(actor, changes) {
 
 // A block whose token goes is a block destroyed, whether it was worn down to
 // 0 Hit Points or deleted by hand, so the sound is tied to the deletion
-// rather than to the damage. The walls are not this handler's business:
-// lib/attach.js takes them away on the same event.
+// rather than to the damage. The blocks the spell takes away as it ends go
+// silently. The walls are not this handler's business: lib/attach.js takes
+// them away on the same event.
 //
 // The document keeps its data after deletion, so its flags can still be
 // read here.
 function onBlockDeleted(token, options) {
-  if (options?.[CLEARING]) return;
+  if (options?.[SPELL_ENDING]) return;
   if (game.user !== game.users.activeGM) return;
   if (!token.getFlag(MOD, "slidingBlock")) return;
   playSound(ASSETS.slidingBlocks.destroy);
 }
 
-// The spell is over: every block of the casting and any template still lying
-// about. Walls go with their tokens through lib/attach.js, and the throwaway
-// actor follows its last token through lib/spell-actors.js.
+// The spell is over: every block of the casting, the caster's effect, and any
+// template still lying about. Walls go with their tokens through
+// lib/attach.js, and the throwaway actor follows its last token through
+// lib/spell-actors.js.
 async function clear(scene, messageId) {
-  const blocks = collectBlocks(scene, messageId).map((t) => t.id);
-  if (blocks.length) {
-    await scene.deleteEmbeddedDocuments("Token", blocks, { [CLEARING]: true });
-  }
+  const count = duration.placed(messageId).length;
+  await duration.endSpell(messageId);
 
   const drafts = scene.regions
     .filter((r) => r.flags?.pf2e?.messageId === messageId &&
@@ -283,7 +320,7 @@ async function clear(scene, messageId) {
     .map((r) => r.id);
   if (drafts.length) await scene.deleteEmbeddedDocuments("Region", drafts);
 
-  return blocks.length;
+  return count;
 }
 
 /* -------------------------------------------- */

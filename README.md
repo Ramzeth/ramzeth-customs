@@ -72,9 +72,16 @@ one-way walls that follow it when it is dragged or levitated.
 the chat card, at the template placed from that card, growing with every rank
 from 3 to 10.
 
-`scripts/spells/stagnate-time.js` turns the placed template into a hidden field
-the map visibly bends inside (drawn by `scripts/lib/region-shader.js`), ties it to the caster's
-effect, and asks for a Will save from each creature starting its turn in it.
+Stagnate Time, Awaken Entropy and Rust Cloud leave a zone on the map, all
+alike (`scripts/lib/spell-zone.js`): the placed burst is swapped for a hidden
+region tied to the caster's effect, which hears creatures entering it or
+beginning their turn in it through Foundry's region events and the module's
+own region behavior (`scripts/lib/region-events.js`), once a turn at most.
+Each spell says only what its zone looks like and does:
+
+`scripts/spells/stagnate-time.js`: the map visibly bends inside the field
+(drawn by `scripts/lib/region-shader.js`), and each creature starting its turn
+in it is asked for a Will save.
 
 `scripts/spells/ember-doppelganger.js` turns the placed square into the Ember
 Hussar — a token in the caster's likeness drawn as ash and embers in a haze of
@@ -82,18 +89,18 @@ smoke (by `scripts/lib/token-shader.js`) — ties it to the caster's effect, and
 has it hurl a fireball, sized to the 10-foot burst, when the damage is
 rolled. Both spells' blasts are set off by `scripts/lib/damage-burst.js`.
 
-`scripts/spells/awaken-entropy.js` turns the placed burst into a hidden zone
-where the map blurs, fades and darkens, which hears creatures moving in or
-beginning their turn in it through the module's own region behavior
-(`scripts/lib/region-events.js`), posts each one's damage with its save for
-PF2e Toolbelt's target helper (`scripts/lib/damage-card.js`), and grows when
-sustained.
+`scripts/spells/awaken-entropy.js`: the map in the zone blurs, fades and
+darkens, the damage of each creature entering it or beginning its turn in it
+is posted with its save for PF2e Toolbelt's target helper
+(`scripts/lib/damage-card.js`), and the zone grows when sustained.
 
-`scripts/spells/rust-cloud.js` turns the placed burst into a hidden cloud
-drawn over the tokens, with its own looped sound (`scripts/lib/region-sound.js`)
-and PF2e Visioner's concealment, posts the damage of each creature starting
-its turn in it the same way, and lets the GM rust a metal creature, growing
-the cloud.
+`scripts/spells/rust-cloud.js`: a cloud is drawn over the tokens, with its own
+looped sound (`scripts/lib/region-sound.js`) and PF2e Visioner's concealment,
+the damage of each creature starting its turn in it is posted the same way,
+and the GM can rust a metal creature, growing the cloud.
+
+The cast cards of both keep only the burst's button
+(`scripts/lib/cast-card.js`).
 
 `scripts/spells/wall-of-force.js` turns a line drawn out between two points
 into one wall that stops movement and a single token along its whole length,
@@ -103,6 +110,11 @@ the wall's Hit Points.
 `scripts/spells/light.js` turns the placed square into an orb of light in the
 chosen colour — a token drawn by its own shader, shedding the spell's light —
 tied to the caster's effect, four at most.
+
+What a spell with a duration leaves on the map — a zone, the Ember Hussar, the
+Wall of Force, an orb of light, Sliding Blocks — lasts exactly as long as the spell's effect
+on its caster, alike for all of them (`scripts/lib/spell-duration.js`): the
+effect ending removes it, and its going removes the effect.
 
 Actors that spells create live in the "Ramzeth Customs" folder and are
 deleted with their last token (`scripts/lib/spell-actors.js`).

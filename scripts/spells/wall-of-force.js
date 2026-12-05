@@ -23,13 +23,10 @@
 // - One Foundry wall along the line, attached to the token (lib/attach.js),
 //   that stops movement and nothing else — light, sight and sound pass. With
 //   the Wall Height module it reaches 20 feet up.
-// - The spell's effect on the caster for its minute. When the effect ends —
-//   run out, or removed by hand — the wall goes; when the wall is destroyed
-//   or its token deleted, the effect goes with it.
-//
-// The caster's effect runs on a PF2e timer and is removed by PF2e when it
-// runs out, never by the module: both would delete it, and the second
-// deletion fails.
+// - The spell's effect on the caster for its minute, which the wall lasts
+//   exactly as long as (lib/spell-duration.js): when the effect ends — run
+//   out, or removed by hand — the wall goes; when the wall is destroyed or
+//   its token deleted, the effect goes with it.
 //
 // All of it runs on the active GM's client: a player can place a template,
 // but cannot create actors, tokens or walls.
@@ -39,16 +36,13 @@ import { MOD } from "../const.js";
 import { attach } from "../lib/attach.js";
 import { handlePlacement, linePlacement, lineTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
+import { registerSpellDuration } from "../lib/spell-duration.js";
 import { registerTokenShape, turnedBox } from "../lib/token-shape.js";
 
 const SLUG = "origin:item:slug:wall-of-force";
 const NAME = "Wall of Force";
 const ICON = "systems/pf2e/icons/spells/wall-of-force.webp";
 const LINE_COLOR = "#9fd3ff";
-
-// Deleting the wall or the caster's effect because the other has gone; the
-// hooks that tie the two together leave such deletions alone.
-const ENDING = `${MOD}ForceEnding`;
 
 // 50 feet long at most, 20 high. AC 10, Hardness 30, 60 Hit Points and 20
 // more for every two ranks above 6.
@@ -82,7 +76,15 @@ const BAR_THICKNESS = 0.125;
 // every elevation.
 const WALL_HEIGHT = "wall-height";
 
+let duration = null;
+
 export function registerWallOfForce() {
+  duration = registerSpellDuration({
+    name: NAME,
+    castFlag: "forceCast",
+    documentName: "Token",
+    castOf: (token) => (isWall(token) ? token.flags[MOD] : null)
+  });
   registerTokenShape({ test: isWall, shape: turnedBox, fixed: true });
   handlePlacement(SLUG, {
     shape: (data) => {
@@ -98,9 +100,7 @@ export function registerWallOfForce() {
   });
   Hooks.on("createRegion", onWallPlaced);
   Hooks.on("updateActor", onWallDamaged);
-  Hooks.on("deleteToken", onWallDeleted);
-  Hooks.on("deleteItem", onSpellEffectDeleted);
-  return { wallsOf, endSpell };
+  return { wallsOf, endSpell: duration.endSpell };
 }
 
 function isWall(token) {
@@ -109,13 +109,7 @@ function isWall(token) {
 
 // The wall of one cast, on every scene.
 function wallsOf(castId) {
-  if (!castId) return [];
-  return game.scenes.contents.flatMap((s) =>
-    s.tokens.filter((t) => isWall(t) && t.getFlag(MOD, "castId") === castId));
-}
-
-function spellEffect(actor, castId) {
-  return actor?.items.find((i) => i.getFlag(MOD, "forceCast") === castId) ?? null;
+  return duration.placed(castId);
 }
 
 function report(err) {
@@ -238,40 +232,17 @@ async function raiseWall(scene, castId, a, b, origin) {
     }]
   });
 
-  if (caster && !spellEffect(caster, castId)) {
-    await caster.createEmbeddedDocuments("Item", [{
-      type: "effect",
-      name: `Spell Effect: ${NAME}`,
-      img: ICON,
-      system: {
-        slug: "spell-effect-wall-of-force",
-        level: { value: rank },
-        duration: { value: 1, unit: "minutes", expiry: "turn-start", sustained: false },
-        tokenIcon: { show: true }
-      },
-      flags: { [MOD]: { forceCast: castId } }
-    }]);
-  }
+  await duration.startEffect(caster, castId, {
+    name: `Spell Effect: ${NAME}`,
+    img: ICON,
+    slug: "spell-effect-wall-of-force",
+    rank
+  });
 }
 
 /* -------------------------------------------- */
-/*  The wall's end                              */
+/*  Destroyed                                   */
 /* -------------------------------------------- */
-
-// The wall and the effect of one cast, whichever is left.
-async function endSpell(castId) {
-  const tokens = wallsOf(castId);
-  const casterUuid = tokens[0]?.getFlag(MOD, "caster");
-  await removeWalls(tokens);
-  const effect = spellEffect(casterUuid ? fromUuidSync(casterUuid) : null, castId);
-  if (effect) await effect.delete({ [ENDING]: true });
-}
-
-async function removeWalls(tokens, options = { [ENDING]: true }) {
-  for (const [scene, list] of Map.groupBy(tokens, (t) => t.parent)) {
-    await scene.deleteEmbeddedDocuments("Token", list.map((t) => t.id), options);
-  }
-}
 
 // The wall at 0 Hit Points is destroyed, and its token deleted as if by hand,
 // so that the spell ends with it.
@@ -280,21 +251,5 @@ function onWallDamaged(actor, changes) {
   if (!actor.getFlag(MOD, "wallOfForce")) return;
   if (foundry.utils.getProperty(changes, "system.attributes.hp") === undefined) return;
   if ((actor.system?.attributes?.hp?.value ?? 1) > 0) return;
-  removeWalls(wallsOf(actor.getFlag(MOD, "castId")), {}).catch(report);
-}
-
-// The wall is gone — destroyed, or deleted by hand: the spell is over.
-function onWallDeleted(token, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  if (!isWall(token)) return;
-  const caster = token.getFlag(MOD, "caster");
-  spellEffect(caster ? fromUuidSync(caster) : null, token.getFlag(MOD, "castId"))
-    ?.delete({ [ENDING]: true }).catch(report);
-}
-
-// The caster's effect is gone — run out, or deleted by hand: the wall goes.
-function onSpellEffectDeleted(item, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const castId = item.getFlag(MOD, "forceCast");
-  if (castId) removeWalls(wallsOf(castId)).catch(report);
+  duration.remove(wallsOf(actor.getFlag(MOD, "castId")), { ending: false }).catch(report);
 }

@@ -1,0 +1,57 @@
+# Ramzeth Customs
+
+A Foundry VTT v14 module for PF2e, played at a physical TV table. Layout,
+installing and releasing are in README.md.
+
+## Reuse the library
+
+Before writing a mechanic inside a spell, look in `scripts/lib/`: most of what
+a spell does is already there.
+
+| What the spell needs | Where it is |
+|---|---|
+| A zone left on the map, hearing creatures entering it or beginning their turn in it | `spell-zone.js`, `region-events.js` |
+| What the spell leaves on the map lasting as long as the effect on its caster | `spell-duration.js` |
+| Sustaining, as PF2e Auto Action Tracker reports it | `sustain.js` |
+| A creature's damage card, with its save for PF2e Toolbelt | `damage-card.js` |
+| A blast going off when the damage is rolled from the card | `damage-burst.js` |
+| Placing templates: squares, lines, runs of them | `region-placement.js` |
+| Walls and lights following a token | `attach.js` |
+| Actors the spell creates | `spell-actors.js` |
+| A cast card keeping only the template's button | `cast-card.js` |
+| A region's look and sound | `region-video.js`, `region-shader.js`, `region-sound.js` |
+| A token's look and shape | `token-shader.js`, `token-shape.js` |
+| One-off sounds, shaking, dazzle, fading lights | `effects.js` |
+
+- When a second spell needs something one spell does by itself, move it into
+  `scripts/lib/` and switch the first spell to it in the same change. No
+  copies.
+- A spell file holds only what is that spell's own.
+- `scripts/lib/` knows no particular spell: no spell's slug, name or flag
+  inside it.
+
+## Damage buttons roll the ordinary PF2e way
+
+Every damage button the module posts rolls through PF2e's own damage roll,
+with its Damage Roll dialog (modifiers, extra dice, roll visibility, "Always
+Show Dialog") and the caster's spell-damage bonuses, by whoever presses it.
+Never roll the dice in module code (`new DamageRoll(...).evaluate()` +
+`toMessage`).
+
+A spell card's own `data-action="spell-damage"` button carries no formula —
+PF2e rolls the message's spell — so it works only for the spell's own
+formula. For a formula of the module's own, post PF2e's inline damage roll
+(`@Damage[NdX[type]|domains:spell-damage|name:…]`, enriched with the caster
+as roll data), styled as a button; PF2e's click handler runs it through the
+same dialog. `scripts/lib/damage-card.js` does exactly that, and puts the
+target and save for PF2e Toolbelt onto the rolled message in
+`preCreateChatMessage` on the pressing client.
+
+## Sounds are global
+
+Sounds play for everyone alike, without a place on the map: no
+`.atLocation()` or `.radius()`, nothing positional. The table is a TV with
+one set of speakers, shown through a user with no tokens, and Foundry plays a
+placed sound only for users with a selected token near it — a placed sound
+goes silent there. One-off sounds go through `playSound` in
+`scripts/lib/effects.js`, looped ones through `scripts/lib/region-sound.js`.

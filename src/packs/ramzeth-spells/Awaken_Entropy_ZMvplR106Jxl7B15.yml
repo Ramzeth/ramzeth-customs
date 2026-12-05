@@ -5,19 +5,22 @@ system:
   description:
     gm: ''
     value: >-
-      <p>All things age, all things die, and at the end of days even the
+      <p>All things age, all things die, and at the end of days, even the
       universe will grow quiet and still. You awaken the cosmic principle of
       entropy, accelerating time in an area—flesh falters, plants shrivel, and
       even stone begins to crumble. Any creature that enters or begins its turn
-      in the area must succeed at a basic Fortitude save or take 8d6 void
-      damage, or 8d6 force damage if the creature normally doesn't take void
-      damage, such as if the creature is a construct or undead. Even beings
-      such as fiends with unlimited lifespans can be worn away by entropy. The
-      first time you Sustain the Spell on each subsequent turn, the entropic
-      zone grows stronger in addition to having its duration increased. The
-      radius of the burst increases by 10 feet (to a maximum of 40 feet), and
-      the size of the damage dice increases by one step (from d6 to d8, then to
-      d10, and finally to d12).</p>
+      in the area takes 8d6 void damage with a basic Fortitude save, or 8d6
+      force damage if the creature normally doesn't take void damage, such as
+      if the creature is a construct or undead. Even beings such as fiends with
+      unlimited lifespans can be worn away by entropy.</p>
+
+      <p>The first time you Sustain the Spell on each subsequent turn, the
+      entropic zone grows stronger in addition to having its duration
+      increased. The radius of the burst increases by 10 feet (to a maximum of
+      40 feet), and the size of the damage dice increases by one step (from d6
+      to @Damage[(2+@item.rank)d8[void]|shortLabel], then to
+      @Damage[(2+@item.rank)d10[void]|shortLabel], and finally to
+      @Damage[(2+@item.rank)d12[void]|shortLabel]).</p>
 
       <hr>
 
@@ -39,10 +42,10 @@ system:
       - divine
       - occult
   publication:
-    title: Pathfinder Dark Archive
+    title: Pathfinder Dark Archive (Remastered)
     authors: ''
-    license: OGL
-    remaster: false
+    license: ORC
+    remaster: true
   level:
     value: 6
   requirements: ''
@@ -58,18 +61,35 @@ system:
   duration:
     value: 1 minute
     sustained: true
-  damage: {}
-  defense: null
+  damage:
+    ub9o9w3b7bmmuy9r:
+      applyMod: false
+      category: null
+      formula: 8d6
+      kinds:
+        - damage
+      materials: []
+      type: void
+  defense:
+    save:
+      basic: true
+      statistic: fortitude
   cost:
     value: ''
   location:
     value: null
   counteraction: false
+  heightening:
+    area: 0
+    damage:
+      ub9o9w3b7bmmuy9r: 1d6
+    interval: 1
+    type: interval
 type: spell
 _stats:
   coreVersion: '14.367'
   systemId: pf2e
-  systemVersion: 8.4.1
+  systemVersion: 8.7.2
   compendiumSource: Compendium.pf2e.spells-srd.Item.ZMvplR106Jxl7B15
   duplicateSource: null
 effects: []

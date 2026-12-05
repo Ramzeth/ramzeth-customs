@@ -18,16 +18,13 @@
 //   owner moves it by dragging; that is the Sustain.
 // - An effect on the caster for the day, numbered as its orb, which is how
 //   the player dismisses that orb: players cannot delete tokens, but can
-//   delete their own effects. When the effect ends the orb goes; when the orb
+//   delete their own effects. The orb lasts exactly as long as the effect
+//   (lib/spell-duration.js): when the effect ends the orb goes; when the orb
 //   is deleted, the effect goes with it.
 // - A fifth orb puts out the caster's oldest.
 //
 // Attaching the light to a creature is left to the system's own Spell Effect:
 // Light, linked from the description.
-//
-// The caster's effect runs on a PF2e timer and is removed by PF2e when it runs
-// out, never by the module: both would delete it, and the second deletion
-// fails.
 //
 // All of it runs on the active GM's client, but the choice of colour, made by
 // whoever places the orb.
@@ -35,6 +32,7 @@
 import { MOD } from "../const.js";
 import { handlePlacement, placedCell, squarePlacement, squareTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
+import { registerSpellDuration } from "../lib/spell-duration.js";
 import { registerTokenShader } from "../lib/token-shader.js";
 
 const SLUG = "origin:item:slug:light";
@@ -48,10 +46,6 @@ const ORB_SIZE = 0.5;
 
 // The system's own Light effect is this cold white.
 const DEFAULT_COLOR = "#e7f3f1";
-
-// Deleting the orb or the caster's effect because the other has gone; the
-// hooks that tie the two together leave such deletions alone.
-const ENDING = `${MOD}LightEnding`;
 
 // The light the orb gives: how strongly it is coloured, and its pulse — the
 // system's own Light effect pulses the same.
@@ -157,7 +151,15 @@ const ORB_LOOK = {
 // then reaches 4.3 widths from the centre, past where the halo fades out.
 const PADDING = 3.8;
 
+let duration = null;
+
 export function registerLight() {
+  duration = registerSpellDuration({
+    name: NAME,
+    castFlag: "lightCast",
+    documentName: "Token",
+    castOf: (token) => (isOrb(token) ? token.flags[MOD] : null)
+  });
   registerTokenShader({
     test: isOrb,
     fragment: ORB_SHADER,
@@ -179,8 +181,6 @@ export function registerLight() {
     }
   });
   Hooks.on("createRegion", onOrbPlaced);
-  Hooks.on("deleteToken", onOrbDeleted);
-  Hooks.on("deleteItem", onSpellEffectDeleted);
   return { orbsOf, lightsOf };
 }
 
@@ -194,8 +194,7 @@ function allOrbs() {
 
 // The orb of one cast, on every scene.
 function orbsOf(castId) {
-  if (!castId) return [];
-  return allOrbs().filter((t) => t.getFlag(MOD, "castId") === castId);
+  return duration.placed(castId);
 }
 
 // A caster's orbs, oldest first.
@@ -204,10 +203,6 @@ function lightsOf(casterUuid) {
   return allOrbs()
     .filter((t) => t.getFlag(MOD, "caster") === casterUuid)
     .sort((a, b) => (a.getFlag(MOD, "castAt") ?? 0) - (b.getFlag(MOD, "castAt") ?? 0));
-}
-
-function spellEffect(actor, castId) {
-  return actor?.items.find((i) => i.getFlag(MOD, "lightCast") === castId) ?? null;
 }
 
 function report(err) {
@@ -317,20 +312,14 @@ async function createOrb(scene, castId, cell, origin, color) {
     }
   }]);
 
-  if (caster && !spellEffect(caster, castId)) {
-    await caster.createEmbeddedDocuments("Item", [{
-      type: "effect",
-      name: `Spell Effect: ${name}`,
-      img: ICON,
-      system: {
-        slug: "spell-effect-light-orb",
-        level: { value: rank },
-        duration: { value: 1, unit: "days", expiry: "turn-start", sustained: false },
-        tokenIcon: { show: false }
-      },
-      flags: { [MOD]: { lightCast: castId } }
-    }]);
-  }
+  await duration.startEffect(caster, castId, {
+    name: `Spell Effect: ${name}`,
+    img: ICON,
+    slug: "spell-effect-light-orb",
+    rank,
+    duration: { value: 1, unit: "days" },
+    tokenIcon: false
+  });
 }
 
 // The side of the caster's token the spell was cast from, or of their
@@ -339,29 +328,4 @@ function casterDisposition(castId, caster) {
   const speaker = game.messages.get(castId)?.speaker;
   const token = speaker?.token && game.scenes.get(speaker.scene)?.tokens.get(speaker.token);
   return token?.disposition ?? caster?.prototypeToken?.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY;
-}
-
-/* -------------------------------------------- */
-/*  The spell's end                             */
-/* -------------------------------------------- */
-
-// The orb is gone — dismissed, put out by a fifth, or deleted by hand: its
-// effect goes.
-function onOrbDeleted(token, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  if (!isOrb(token)) return;
-  const caster = token.getFlag(MOD, "caster");
-  spellEffect(caster ? fromUuidSync(caster) : null, token.getFlag(MOD, "castId"))
-    ?.delete({ [ENDING]: true }).catch(report);
-}
-
-// The caster's effect is gone — the day over, or deleted to dismiss the
-// spell: the orb goes.
-function onSpellEffectDeleted(item, options) {
-  if (options?.[ENDING] || game.user !== game.users.activeGM) return;
-  const castId = item.getFlag(MOD, "lightCast");
-  if (!castId) return;
-  for (const [scene, list] of Map.groupBy(orbsOf(castId), (t) => t.parent)) {
-    scene.deleteEmbeddedDocuments("Token", list.map((t) => t.id), { [ENDING]: true }).catch(report);
-  }
 }

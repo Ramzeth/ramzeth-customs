@@ -36,6 +36,16 @@ a.rc-rust.disabled {
   pointer-events: none;
 }
 
+/* The cast card of a spell whose save and damage the module deals out a
+   creature at a time (Awaken Entropy, Rust Cloud): only the button placing
+   its area is left, PF2e Toolbelt's targets and saves on it hidden too. */
+.rc-area-only .card-buttons [data-action="spell-save"],
+.rc-area-only .card-buttons [data-action="spell-damage"],
+.rc-area-only .pf2e-toolbelt-target-buttons,
+.rc-area-only .pf2e-toolbelt-target-targetRows {
+  display: none !important;
+}
+
 /* A damage roll the module puts in a chat card (Awaken Entropy, Rust Cloud):
    PF2e's own inline damage roll, drawn as a full-width button like the
    damage button of a spell card, and spent once rolled. */

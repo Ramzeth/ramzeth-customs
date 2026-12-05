@@ -116,6 +116,12 @@ Wall of Force, an orb of light, Sliding Blocks — lasts exactly as long as the 
 on its caster, alike for all of them (`scripts/lib/spell-duration.js`): the
 effect ending removes it, and its going removes the effect.
 
+`scripts/spells/telekinetic-projectile.js` fires the spell like a gauss rifle
+each time its attack is rolled (`scripts/lib/spell-cast.js`, which can also
+act as a spell is cast): energy gathers at the caster, a shot cracks across
+to the target (`scripts/lib/jb2a-ranged.js`, shared with the fireball's
+bolt), timed to the spell's own sound.
+
 Actors that spells create live in the "Ramzeth Customs" folder and are
 deleted with their last token (`scripts/lib/spell-actors.js`).
 

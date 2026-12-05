@@ -15,6 +15,7 @@ const STONE_COLLAPSE = "ASSETS/Sounds/Oneshots/Stone/Rock-Fall-Colosseum_Collaps
 const FIREBALL = "ASSETS/Animations/3rd_Level/Fireball";
 const FIRE_BOLT = "ASSETS/Animations/Cantrip/Fire_Bolt";
 const GENERIC = "ASSETS/Animations/Generic";
+const SNIPE = `${GENERIC}/Weapon_Attacks/Ranged/Snipe_01_Regular_Blue`;
 
 export const ASSETS = {
   wallOfStone: {
@@ -52,6 +53,27 @@ export const ASSETS = {
 
     // A howling wind, looped for as long as the cloud lasts.
     sound: "ASSETS/Sounds/Ambient/tornado.mp3"
+  },
+
+  telekineticProjectile: {
+    // A magic bolt: a charge building for about a second, the crack of the
+    // shot, and a deep boom dying away over several seconds.
+    sound: "ASSETS/Sounds/Oneshots/Impact_Magic_Attack_telekinetik_bolt.mp3",
+
+    // JB2A (Patreon), Generic/RangedSpell/Missile/001/Cast: energy gathering
+    // at a point and flaring, drawn 600 pixels — three squares — across.
+    charge: `${GENERIC}/RangedSpell/Missile/001/Cast/RangedMissileCast001_01_Blue_600x600.webm`,
+
+    // JB2A (Patreon), Generic/Weapon_Attacks/Ranged/Snipe: a shot crossing
+    // the whole path at once and flashing where it lands, drawn at fixed
+    // lengths.
+    shots: [
+      { feet: 5,  src: `${SNIPE}_05ft_600x400.webm` },
+      { feet: 15, src: `${SNIPE}_15ft_1000x400.webm` },
+      { feet: 30, src: `${SNIPE}_30ft_1600x400.webm` },
+      { feet: 60, src: `${SNIPE}_60ft_2800x400.webm` },
+      { feet: 90, src: `${SNIPE}_90ft_4000x400.webm` }
+    ]
   },
 
   awakenEntropy: {

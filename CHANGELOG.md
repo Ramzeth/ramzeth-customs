@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Telekinetic Projectile: each attack roll of the system's spell fires it
+  like a gauss rifle, for the whole table. Blue energy gathers at the
+  caster's token for a moment, then a shot cracks across to the target and
+  flashes on it, timed to a sound of its own: the shot on the crack, the
+  flash on the boom. A reroll of the same attack, the card itself and the
+  damage roll do nothing. Needs
+  `ASSETS/Sounds/Oneshots/Impact_Magic_Attack_telekinetik_bolt.mp3`, and
+  from JB2A (Patreon), copied with its folders,
+  `ASSETS/Animations/Generic/RangedSpell/Missile/001/Cast/RangedMissileCast001_01_Blue_600x600.webm`
+  and the five `ASSETS/Animations/Generic/Weapon_Attacks/Ranged/Snipe_01_Regular_Blue_*.webm`.
+- Acting each time a spell is cast, or its attack rolled
+  (`scripts/lib/spell-cast.js`).
+- JB2A's ranged files picked by distance and laid between two points
+  (`scripts/lib/jb2a-ranged.js`), taken out of Fireball to be shared.
+
 ## [1.7.0] - 2026-12-05
 
 ### Added

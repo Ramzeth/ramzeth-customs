@@ -36,24 +36,16 @@ import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { registerDamageBurst } from "../lib/damage-burst.js";
 import { dazzle, fadeLight, playSound, preloadSounds, shakeUsers } from "../lib/effects.js";
+import { feetBetween, nearest, rangedTemplate } from "../lib/jb2a-ranged.js";
 
 const SLUG = "origin:item:slug:fireball";
 const BASE_RANK = 3;
 
-// How JB2A's beam-style files — the Fireball beam and the Fire Bolt alike —
-// are laid out, in the file's own pixels; nothing here refers to the scene's
-// grid. The files are drawn at 200 pixels a square. gridSize is how many
-// file pixels make one square: Sequencer divides the scene's square by it to
-// scale the file across, while stretchTo fits it lengthwise between caster
-// and target — so telling it fewer pixels than the file's own makes the bolt
-// thicker without making it any longer. As drawn it is thin and hard to see;
-// BEAM_THICKNESS widens it — at 2 the file is drawn at 100 pixels a square,
-// twice as thick as drawn. startPoint and endPoint are the run-up before the
-// path begins and after it ends; without them the whole file, padding
-// included, would be stretched between the two points and the bolt would
-// start short of the caster and land short of the centre.
+// The Fireball beam and the Fire Bolt are JB2A's ranged files, laid out as
+// lib/jb2a-ranged.js describes. As drawn the bolt is thin and hard to see, so
+// it is drawn twice as thick.
 const BEAM_THICKNESS = 2;
-const BEAM_TEMPLATE = { gridSize: 200 / BEAM_THICKNESS, startPoint: 200, endPoint: 200 };
+const BEAM_TEMPLATE = rangedTemplate(BEAM_THICKNESS);
 
 // The bead and the bolt glow at every rank, so they read even where the
 // rank's fire has no glow of its own; a rank with one lends it.
@@ -392,15 +384,6 @@ async function casterToken({ scene, actor: uuid, tokenId }) {
   return scene.tokens.find((t) => t.actorId === actor.id) ?? null;
 }
 
-// Of files drawn at fixed lengths, the one whose length is nearest the
-// distance by ratio rather than by difference: stretching 30 feet to 40 and
-// squeezing 60 to 40 are judged by how far each is pulled out of shape, not
-// by the raw number of feet.
-function nearest(files, feet) {
-  const off = (f) => Math.abs(Math.log(f.feet / Math.max(feet, 1)));
-  return files.reduce((best, f) => (off(f) < off(best) ? f : best));
-}
-
 // The Fire Bolt file for the distance, with when its bolt lands.
 function boltFor(feet) {
   const { src } = nearest(ASSETS.fireball.bolts, feet);
@@ -554,7 +537,7 @@ export async function playFireball(shot) {
 
   const from = caster?.getCenterPoint() ?? null;
   if (from) {
-    const feet = Math.hypot(centre.x - from.x, centre.y - from.y) / grid.size * grid.distance;
+    const feet = feetBetween(shot.scene, from, centre);
     const colour = { ...step.colour, glow: { ...BEAM_GLOW, ...step.colour.glow, color: step.colour.glow?.color ?? step.flash.color } };
 
     // The bead, growing at the hand until it is launched.

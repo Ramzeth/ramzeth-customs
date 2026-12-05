@@ -22,6 +22,8 @@ a spell does is already there.
 | A region's look and sound | `region-video.js`, `region-shader.js`, `region-sound.js` |
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
 | One-off sounds, shaking, dazzle, fading lights | `effects.js` |
+| Acting each time a spell is cast, or its attack rolled | `spell-cast.js` |
+| JB2A's bolts and shots: the file for the distance, stretched between two points | `jb2a-ranged.js` |
 
 - When a second spell needs something one spell does by itself, move it into
   `scripts/lib/` and switch the first spell to it in the same change. No

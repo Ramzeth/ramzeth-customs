@@ -14,6 +14,7 @@ import { registerLight } from "./spells/light.js";
 import { registerRustCloud } from "./spells/rust-cloud.js";
 import { registerSlidingBlocks } from "./spells/sliding-blocks.js";
 import { registerStagnateTime } from "./spells/stagnate-time.js";
+import { registerTelekineticProjectile } from "./spells/telekinetic-projectile.js";
 import { registerWallOfForce } from "./spells/wall-of-force.js";
 import { registerWallOfStone } from "./spells/wall-of-stone.js";
 
@@ -41,6 +42,7 @@ Hooks.once("init", () => {
     api.awakenEntropy = registerAwakenEntropy();
     api.wallOfForce = registerWallOfForce();
     api.rustCloud = registerRustCloud();
+    registerTelekineticProjectile();
   }
 
   Hooks.once("ready", () => {

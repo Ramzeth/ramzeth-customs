@@ -7,8 +7,10 @@
 //             option below. A spell only sent to chat from its sheet carries
 //             no such mark.
 //   "attack"  the spell's attack roll, rolled from its card: a spell that
-//             strikes is seen and heard when its die is thrown. A reroll — a
-//             hero point, say — is the same attack again, and does nothing.
+//             strikes is seen and heard as its roll shows in the chat — with
+//             Dice So Nice, once the die has landed (lib/dice-landed.js). A
+//             reroll — a hero point, say — is the same attack again, and
+//             does nothing.
 //
 // Runs once, on the client of whoever cast or rolled, which is where the
 // targets were picked. What it plays has to reach everyone: playSound
@@ -16,6 +18,7 @@
 // nothing of its own in Automated Animations, or both play.
 
 import { MOD } from "../const.js";
+import { whenDiceLanded } from "./dice-landed.js";
 
 const CAST = "origin:action:slug:cast-a-spell";
 const ATTACK_TYPES = ["attack-roll", "spell-attack-roll"];
@@ -52,9 +55,13 @@ function onMessage(message) {
   const rollOptions = flags.origin?.rollOptions ?? [];
   for (const [slug, { on, handler }] of spells) {
     if (on !== moment || !rollOptions.includes(`origin:item:slug:${slug}`)) continue;
-    Promise.resolve()
-      .then(() => handler({ message, caster: casterOf(message), target: targetOf(flags) }))
-      .catch((err) => console.error(`${MOD} | ${slug}`, err));
+    // Who cast and at whom is read now, before the user can target anew.
+    const cast = { message, caster: casterOf(message), target: targetOf(flags) };
+    whenDiceLanded(message, () => {
+      Promise.resolve()
+        .then(() => handler(cast))
+        .catch((err) => console.error(`${MOD} | ${slug}`, err));
+    });
     return;
   }
 }

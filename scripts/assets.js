@@ -58,7 +58,7 @@ export const ASSETS = {
   telekineticProjectile: {
     // A magic bolt: a charge building for about a second, the crack of the
     // shot, and a deep boom dying away over several seconds.
-    sound: "ASSETS/Sounds/Oneshots/Impact_Magic_Attack_telekinetik_bolt.mp3",
+    sound: "ASSETS/Sounds/Oneshots/Magic/Impact_Magic_Attack_telekinetik_bolt.mp3",
 
     // JB2A (Patreon), Generic/RangedSpell/Missile/001/Cast: energy gathering
     // at a point and flaring, drawn 600 pixels — three squares — across.

@@ -3,6 +3,7 @@
 import { MOD } from "./const.js";
 import { registerAttach } from "./lib/attach.js";
 import { registerDamageCards } from "./lib/damage-card.js";
+import { registerDiceLanded } from "./lib/dice-landed.js";
 import { registerEffects } from "./lib/effects.js";
 import { registerRegionEvents } from "./lib/region-events.js";
 import { registerRegionPlacement } from "./lib/region-placement.js";
@@ -21,6 +22,7 @@ import { registerWallOfStone } from "./spells/wall-of-stone.js";
 Hooks.once("init", () => {
   // Infrastructure knows nothing about any game system, so it is always on.
   registerEffects();
+  registerDiceLanded();
   registerSpellActors();
   registerRegionEvents();
   const api = {

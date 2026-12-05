@@ -6,7 +6,8 @@
 // Placing the burst template only marks where. The template itself may be
 // long gone by the time the damage is rolled — the target helper removes it
 // once targets are picked — so where it lay is remembered when it is placed.
-// With Dice So Nice, the burst waits for the damage dice to land.
+// With Dice So Nice, the burst waits for the damage dice to land
+// (lib/dice-landed.js).
 //
 // Template and damage are tied together by the spell's chat card: a roll sets
 // off only the burst placed from its own card, and only once, so a reroll
@@ -24,12 +25,7 @@
 // off is expected to show itself to everyone (through Sequencer, say).
 
 import { MOD } from "../const.js";
-
-// Dice So Nice says, for each roll message, whether this client will animate
-// its dice, and later when they have landed. Should neither ever come, the
-// burst goes off after this long anyway.
-const DSN = "dice-so-nice";
-const DICE_WAIT_MS = 15000;
+import { whenDiceLanded } from "./dice-landed.js";
 
 // A damage button is any button on a chat card whose action names damage —
 // PF2e's spell card has "spell-damage". Pressing one is held for the roll it
@@ -46,13 +42,6 @@ const bursts = new Map();
 
 // The chat card whose damage button this client pressed last, and when.
 let pressed = null;
-
-// Damage rolls whose dice are still rolling, by message id.
-const rolling = new Map();
-
-// What Dice So Nice decided about a burst's damage message, when it decided
-// before this module heard of the message.
-const diceDecided = new Map();
 
 let hooked = false;
 
@@ -75,8 +64,6 @@ export function registerDamageBurst(rollOption, { onPlaced, fire }) {
   Hooks.on("preCreateChatMessage", markDamageCard);
   Hooks.on("createRegion", onBurstPlaced);
   Hooks.on("createChatMessage", onDamageRolled);
-  Hooks.on("diceSoNiceMessageProcessed", onDiceProcessed);
-  Hooks.on("diceSoNiceRollComplete", release);
 }
 
 function kindOf(flags) {
@@ -131,15 +118,12 @@ function onBurstPlaced(region) {
   });
 }
 
-// The damage of a placed burst has been rolled. Without Dice So Nice, or
-// when it has already said it will not animate these dice, the burst goes off
-// at once; otherwise once the dice land.
+// The damage of a placed burst has been rolled: the burst goes off once the
+// dice have landed.
 function onDamageRolled(message) {
   if (!game.user.isGM) return;
   const kind = damageKind(message);
   if (!kind) return;
-  const decided = diceDecided.get(message.id);
-  diceDecided.delete(message.id);
 
   const card = message.flags[MOD]?.card;
   const shot = card && bursts.get(card);
@@ -153,35 +137,7 @@ function onDamageRolled(message) {
   shot.rank = origin?.castRank ?? shot.rank;
   shot.tokenId = context?.token ?? null;
 
-  const go = () => goOff(kind, shot);
-  if (!game.modules.get(DSN)?.active || decided === false) {
-    go();
-    return;
-  }
-  rolling.set(message.id, { go, timer: setTimeout(() => release(message.id), DICE_WAIT_MS) });
-}
-
-// Dice So Nice has decided whether this client animates a message's dice. It
-// may decide before or after this module hears of the message.
-function onDiceProcessed(messageId, interception) {
-  if (game.user !== game.users.activeGM) return;
-  if (rolling.has(messageId)) {
-    if (!interception.willTrigger3DRoll) release(messageId);
-    return;
-  }
-  if (damageKind(game.messages.get(messageId))) {
-    diceDecided.set(messageId, interception.willTrigger3DRoll);
-  }
-}
-
-// The dice of a damage roll have landed, or will not be shown, or were
-// waited for long enough.
-function release(messageId) {
-  const waiting = rolling.get(messageId);
-  if (!waiting) return;
-  rolling.delete(messageId);
-  clearTimeout(waiting.timer);
-  waiting.go();
+  whenDiceLanded(message, () => goOff(kind, shot));
 }
 
 function goOff(kind, shot) {

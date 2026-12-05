@@ -23,6 +23,7 @@ a spell does is already there.
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
 | One-off sounds, shaking, dazzle, fading lights | `effects.js` |
 | Acting each time a spell is cast, or its attack rolled | `spell-cast.js` |
+| Waiting for a roll's dice to land (Dice So Nice) | `dice-landed.js` |
 | JB2A's bolts and shots: the file for the distance, stretched between two points | `jb2a-ranged.js` |
 
 - When a second spell needs something one spell does by itself, move it into

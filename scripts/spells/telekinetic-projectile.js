@@ -1,7 +1,7 @@
 // Telekinetic Projectile (PF2e, cantrip).
 //
-// The system's own spell, used as it is. The projectile flies when its attack
-// is rolled (lib/spell-cast.js), and the whole table sees and hears it: energy
+// The system's own spell, used as it is. The projectile flies as its attack
+// roll shows in the chat (lib/spell-cast.js), and the whole table sees and hears it: energy
 // gathers at the caster's token for a moment, then a shot cracks across to
 // the target and flashes on it — a gauss rifle rather than a thrown stone —
 // to a sound of its own. With no target, only the charge is seen; cast from

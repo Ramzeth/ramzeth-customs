@@ -6,9 +6,9 @@
 // basic Fortitude" — and its heightening is the system's. But the card's Save
 // and Damage buttons, and the targets PF2e Toolbelt sets on it with their
 // saves, would roll for the cast itself, when the spell harms no one as it is
-// cast: the harm comes later, through the module's own cards
-// (lib/damage-card.js), each with its save. The card is marked, and the
-// stylesheet hides them.
+// cast: the harm comes later, through the module's own cards — a damage card
+// (lib/damage-card.js), or a spell's own save — each with its save. The card
+// is marked, and the stylesheet hides them.
 
 const slugs = new Set();
 

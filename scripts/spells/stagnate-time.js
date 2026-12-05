@@ -4,10 +4,12 @@
 // begins its turn in it attempts a Will save against the caster's spell DC:
 // on a failure it is slowed 1 this turn, on a critical failure slowed 2.
 //
-// The spell is the system's own; it needs no edit. Its chat card carries
-// PF2e's template button, and the burst becomes a zone, as every such spell's
-// does (lib/spell-zone.js): cast, tied to the caster's effect for its minute,
-// and hearing creatures begin their turn in it. Of its own:
+// The spell is the system's own; it needs no edit. Its chat card keeps only
+// PF2e's template button (lib/cast-card.js): no one saves as it is cast, so
+// the card's Will save would only be rolled too early. The burst becomes a
+// zone, as every such spell's does (lib/spell-zone.js): cast, tied to the
+// caster's effect for its minute, and hearing creatures begin their turn in
+// it. Of its own:
 //
 // - The map in it visibly bends (FIELD_SHADER below, drawn by
 //   lib/region-shader.js).
@@ -22,6 +24,7 @@
 // by whoever presses the button for the creature they own.
 
 import { MOD } from "../const.js";
+import { areaOnlyCastCard } from "../lib/cast-card.js";
 import { registerRegionShader } from "../lib/region-shader.js";
 import { registerSpellZone } from "../lib/spell-zone.js";
 
@@ -130,6 +133,7 @@ export function registerStagnateTime() {
     on: { tokenTurnStart: onTurnStart }
   });
   registerRegionShader({ test: isField, fragment: FIELD_SHADER, uniforms: FIELD_LOOK });
+  areaOnlyCastCard("stagnate-time");
   document.addEventListener("click", onSaveButton);
   return { fields: fields.zones, endSpell: fields.endSpell };
 }

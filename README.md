@@ -99,8 +99,8 @@ looped sound (`scripts/lib/region-sound.js`) and PF2e Visioner's concealment,
 the damage of each creature starting its turn in it is posted the same way,
 and the GM can rust a metal creature, growing the cloud.
 
-The cast cards of both keep only the burst's button
-(`scripts/lib/cast-card.js`).
+The cast cards of the three zone spells keep only the burst's button
+(`scripts/lib/cast-card.js`): no one saves as they are cast.
 
 `scripts/spells/wall-of-force.js` turns a line drawn out between two points
 into one wall that stops movement and a single token along its whole length,

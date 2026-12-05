@@ -86,7 +86,14 @@ rolled. Both spells' blasts are set off by `scripts/lib/damage-burst.js`.
 where the map blurs, fades and darkens, which hears creatures moving in or
 beginning their turn in it through the module's own region behavior
 (`scripts/lib/region-events.js`), posts each one's damage with its save for
-PF2e Toolbelt's target helper, and grows when sustained.
+PF2e Toolbelt's target helper (`scripts/lib/damage-card.js`), and grows when
+sustained.
+
+`scripts/spells/rust-cloud.js` turns the placed burst into a hidden cloud
+drawn over the tokens, with its own looped sound (`scripts/lib/region-sound.js`)
+and PF2e Visioner's concealment, posts the damage of each creature starting
+its turn in it the same way, and lets the GM rust a metal creature, growing
+the cloud.
 
 `scripts/spells/wall-of-force.js` turns a line drawn out between two points
 into one wall that stops movement and a single token along its whole length,

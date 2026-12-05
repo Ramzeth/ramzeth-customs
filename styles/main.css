@@ -6,11 +6,13 @@
 }
 
 /* Controls the module puts in spell descriptions and chat messages (Wall of
-   Stone, Sliding Blocks, the Stagnate Time save). Styled to read as buttons
-   rather than links, since they act on the scene. */
+   Stone, Sliding Blocks, the Stagnate Time save, Rust Cloud's rusting).
+   Styled to read as buttons rather than links, since they act on the
+   scene. */
 a.rc-wall,
 a.rc-blocks,
-a.rc-stagnate {
+a.rc-stagnate,
+a.rc-rust {
   display: inline-block;
   padding: 2px 8px;
   border: 1px solid var(--color-border-dark, #7a7971);
@@ -23,15 +25,21 @@ a.rc-stagnate {
 
 a.rc-wall:hover,
 a.rc-blocks:hover,
-a.rc-stagnate:hover {
+a.rc-stagnate:hover,
+a.rc-rust:hover {
   background: rgba(0, 0, 0, 0.12);
   text-shadow: none;
 }
 
-/* A damage roll the module puts in a chat card (Awaken Entropy): PF2e's own
-   inline damage roll, drawn as a full-width button like the damage button
-   of a spell card, and spent once rolled. */
-.rc-entropy-damage a.inline-roll {
+a.rc-rust.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* A damage roll the module puts in a chat card (Awaken Entropy, Rust Cloud):
+   PF2e's own inline damage roll, drawn as a full-width button like the
+   damage button of a spell card, and spent once rolled. */
+.rc-damage a.inline-roll {
   display: block;
   margin: 4px 0;
   padding: 4px 8px;
@@ -42,17 +50,17 @@ a.rc-stagnate:hover {
   text-decoration: none;
 }
 
-.rc-entropy-damage a.inline-roll:hover {
+.rc-damage a.inline-roll:hover {
   background: rgba(0, 0, 0, 0.12);
   text-shadow: none;
 }
 
-.rc-entropy-damage a.inline-roll.disabled {
+.rc-damage a.inline-roll.disabled {
   opacity: 0.5;
   pointer-events: none;
 }
 
-p.rc-entropy-save {
+p.rc-damage-save {
   margin: 0;
   text-align: center;
   font-size: var(--font-size-12, 12px);

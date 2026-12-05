@@ -46,6 +46,14 @@ export const ASSETS = {
     wall: "ASSETS/Animations/5th_Level/Wall_Of_Force/WallOfForce_01_Blue_V_200x25.webm"
   },
 
+  rustCloud: {
+    // A cloud of rust, seen from above, looped.
+    cloud: "ASSETS/Animations/4th_Level/fog_cloud_rust.webm",
+
+    // A howling wind, looped for as long as the cloud lasts.
+    sound: "ASSETS/Sounds/Ambient/tornado.mp3"
+  },
+
   awakenEntropy: {
     // JB2A (Patreon), Generic/Portals: a portal seen from above — a dark
     // core in a glowing violet ring with flares round its edge — looped.

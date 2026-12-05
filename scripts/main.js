@@ -2,6 +2,7 @@
 
 import { MOD } from "./const.js";
 import { registerAttach } from "./lib/attach.js";
+import { registerDamageCards } from "./lib/damage-card.js";
 import { registerEffects } from "./lib/effects.js";
 import { registerRegionEvents } from "./lib/region-events.js";
 import { registerRegionPlacement } from "./lib/region-placement.js";
@@ -10,6 +11,7 @@ import { registerAwakenEntropy } from "./spells/awaken-entropy.js";
 import { registerEmberDoppelganger } from "./spells/ember-doppelganger.js";
 import { registerFireball } from "./spells/fireball.js";
 import { registerLight } from "./spells/light.js";
+import { registerRustCloud } from "./spells/rust-cloud.js";
 import { registerSlidingBlocks } from "./spells/sliding-blocks.js";
 import { registerStagnateTime } from "./spells/stagnate-time.js";
 import { registerWallOfForce } from "./spells/wall-of-force.js";
@@ -29,6 +31,7 @@ Hooks.once("init", () => {
   // the whole module — prefabs and sounds included — to one system.
   if (game.system.id === "pf2e") {
     registerRegionPlacement();
+    registerDamageCards();
     api.wallOfStone = registerWallOfStone();
     api.slidingBlocks = registerSlidingBlocks();
     api.fireball = registerFireball();
@@ -37,6 +40,7 @@ Hooks.once("init", () => {
     api.light = registerLight();
     api.awakenEntropy = registerAwakenEntropy();
     api.wallOfForce = registerWallOfForce();
+    api.rustCloud = registerRustCloud();
   }
 
   Hooks.once("ready", () => {

@@ -24,6 +24,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   critical hits and precision. The caster gets the spell's effect for its
   minute; when it ends the wall goes, and when the wall is destroyed or its
   token deleted the effect ends.
+- Rust Cloud: the spell, forked into Ramzeth Spells without its damage, so
+  its card has only PF2e's button to place the 20-foot burst; the placed
+  burst becomes a hidden cloud for the caster's minute. A rust fog is drawn
+  over it above the tokens, half see-through, and a howling wind loops for
+  everyone while it stands (needs
+  `ASSETS/Animations/4th_Level/fog_cloud_rust.webm` and
+  `ASSETS/Sounds/Ambient/tornado.mp3`). Each creature starting its turn in
+  the cloud gets a card for the caster with PF2e's own damage button — 5d10
+  slashing, 1d10 more every two ranks above 4 — and its basic Fortitude save
+  for PF2e Toolbelt's target helper. A metal creature's card has a GM
+  "Rusts" button: the cloud grows 5 feet, to a 40-foot burst at most, and the
+  creature takes the spell's persistent slashing damage. With PF2e Visioner
+  active the cloud carries Visioner's concealment, so creatures seen through
+  its edge are concealed.
+- A looped sound for as long as a region stands (`scripts/lib/region-sound.js`),
+  played in the ambient channel for everyone alike.
+- A region's video can be drawn above the tokens as well as below them
+  (`scripts/lib/region-video.js`, `layer`).
 - Line placement (`scripts/lib/region-placement.js`): a template drawn out
   between two clicked points, its length capped.
 - Tokens of a shape of their own (`scripts/lib/token-shape.js`): a turned
@@ -32,6 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Awaken Entropy's damage card is now the module's shared one
+  (`scripts/lib/damage-card.js`), used by Rust Cloud as well. Entropy cards
+  posted before the update no longer roll.
 - Every wall the module raises — Wall of Force, Wall of Stone's sections,
   Sliding Blocks — shows its Hit Points bar to anyone hovering it. Walls
   raised before keep the setting they were made with.

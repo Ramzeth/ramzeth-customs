@@ -9,19 +9,22 @@
 // Nothing is saved: the region is the whole of it.
 //
 // The video is a sprite of Foundry's own primary canvas group, where the
-// map, tiles and tokens are drawn, laid above the tiles and below the
-// tokens. Tokens stand on it, and their borders, bars and names, drawn in
-// the interface group above, are left alone — Sequencer's effects below the
-// tokens erase what lies over them in that group. A region shader drawn over
-// the primary group is drawn over the video too.
+// map, tiles and tokens are drawn: laid above the tiles and below the tokens,
+// for something on the ground, or above the tokens, for a cloud they stand
+// in. Either way the tokens' borders, bars and names, drawn in the interface
+// group above, are left alone — Sequencer's effects below the tokens erase
+// what lies over them in that group. A region shader drawn over the primary
+// group is drawn over the video too.
 
 import { MOD } from "../const.js";
 
 const FADE_MS = 1200;
 const EASE_MS = 1500;
 
-// Above tiles (500) and drawings (600), below tokens (700).
-const SORT_LAYER = 650;
+// Where the video lies among the primary group's layers: on the ground, above
+// tiles (500) and drawings (600) and below tokens (700); or over the tokens,
+// below the weather (1000).
+const SORT_LAYERS = { below: 650, above: 900 };
 
 // Kinds of region with a video, and videos on the scene being viewed, by
 // region id.
@@ -34,8 +37,9 @@ let hooked = false;
 // how much of the video's frame the region's circle spans across — the video
 // is drawn that much larger, so a picture with margins or flares round it
 // meets the region's edge where it should. opacity: how strongly it shows.
-export function registerRegionVideo({ test, src, share = 1, opacity = 1 }) {
-  kinds.push({ test, src, share, opacity });
+// layer: "below" the tokens, on the ground, or "above" them.
+export function registerRegionVideo({ test, src, share = 1, opacity = 1, layer = "below" }) {
+  kinds.push({ test, src, share, opacity, sortLayer: SORT_LAYERS[layer] ?? SORT_LAYERS.below });
   if (hooked) return;
   hooked = true;
   Hooks.on("canvasReady", rebuild);
@@ -83,7 +87,7 @@ async function dress(id, s) {
   const mesh = new foundry.canvas.primary.PrimarySpriteMesh({ texture: own, name: `${MOD}.regionVideo.${id}` });
   mesh.anchor.set(0.5, 0.5);
   mesh.elevation = 0;
-  mesh.sortLayer = SORT_LAYER;
+  mesh.sortLayer = s.kind.sortLayer;
   mesh.alpha = 0;
   canvas.primary.addChild(mesh);
   s.mesh = mesh;

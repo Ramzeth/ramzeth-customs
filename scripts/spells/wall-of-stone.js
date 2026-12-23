@@ -12,6 +12,7 @@
 
 import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
+import { gmCastButtons } from "../lib/cast-card.js";
 import { playSound } from "../lib/effects.js";
 import { lineEndpoints } from "../lib/region-geometry.js";
 import { handlePlacement } from "../lib/region-placement.js";
@@ -87,6 +88,10 @@ const SECTION_SAVES = { fortitude: { value: 0 }, reflex: { value: 0 }, will: { v
 
 export function registerWallOfStone() {
   document.addEventListener("click", onWallButtonClick);
+  gmCastButtons("wall-of-stone", {
+    className: "rc-wall",
+    buttons: { build: "Build Walls", demolish: "Demolish Walls" }
+  });
   handlePlacement(SLUG, {
     shape: styleSection,
     limit: (data) => sectionBudget(data.shapes[0]),
@@ -604,15 +609,16 @@ function onWallButtonClick(event) {
   if (!button) return;
   event.preventDefault();
 
-  // data-visibility="gm" hides the buttons from players, but the markup can
-  // still be reached, so the check is made here too.
+  // Only the GM is given the buttons (lib/cast-card.js), but the markup can
+  // still be made by hand, so the check is made here too.
   if (!game.user.isGM) {
     ui.notifications.warn("Стены Wall of Stone строит GM.");
     return;
   }
 
-  // The button learns its cast from the card it is drawn in. It also renders
-  // on the item sheet, where there is no card and nothing to do.
+  // The button learns its cast from the card it is drawn in. A spell copied
+  // from the compendium while the buttons were in its description shows them
+  // on its sheet too, where there is no card and nothing to do.
   const messageId = button.closest("[data-message-id]")?.dataset.messageId;
   if (!messageId) {
     ui.notifications.warn("Кнопка вне чат-карточки — каст не определить.");

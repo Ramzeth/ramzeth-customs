@@ -18,7 +18,7 @@ a spell does is already there.
 | Placing templates: squares, lines, runs of them | `region-placement.js` |
 | Walls and lights following a token | `attach.js` |
 | Actors the spell creates | `spell-actors.js` |
-| A cast card keeping only the template's button | `cast-card.js` |
+| A cast card keeping only the template's button; the GM's own buttons on a cast card, whoever cast it | `cast-card.js` |
 | A region's look and sound | `region-video.js`, `region-shader.js`, `region-sound.js` |
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
 | One-off sounds, shaking, dazzle, fading lights | `effects.js` |

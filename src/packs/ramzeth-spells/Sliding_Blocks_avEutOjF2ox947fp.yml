@@ -20,9 +20,6 @@ system:
 
       <p>@Template[line|distance:5]{Place Block}</p>
 
-      <p data-visibility="gm"><a data-action="clear" class="rc-blocks">Remove
-      Blocks</a></p>
-
       <hr>
 
       <p><strong>Heightened (+2)</strong> The cubes have 10 additional Hit

@@ -27,6 +27,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Waiting for Dice So Nice's dice to land (`scripts/lib/dice-landed.js`),
   taken out of the bursts that go off on a damage roll to be shared.
 
+### Fixed
+
+- Wall of Stone and Sliding Blocks: the GM's buttons — **Build Walls**,
+  **Demolish Walls**, **Remove Blocks** — were missing from the card when a
+  player cast the spell. They were GM-only text in the spell's description,
+  which PF2e takes out of the card on the caster's client as it is made. The
+  module now draws them on the GM's screen (`scripts/lib/cast-card.js`), on
+  cards already in the chat too, and the descriptions no longer hold them.
+  Spells already on a character work as they are.
+
 ## [1.7.0] - 2026-12-05
 
 ### Added

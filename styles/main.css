@@ -5,7 +5,7 @@
   color: var(--color-text-primary) !important;
 }
 
-/* Controls the module puts in spell descriptions and chat messages (Wall of
+/* Controls the module puts on spells' cast cards and in chat messages (Wall of
    Stone, Sliding Blocks, the Stagnate Time save, Rust Cloud's rusting).
    Styled to read as buttons rather than links, since they act on the
    scene. */

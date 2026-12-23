@@ -15,11 +15,9 @@ system:
       AC 10, Hardness 14, and 50 Hit Points, and it's immune to critical hits
       and precision damage. A destroyed section of the wall can be moved
       through, but the rubble created from it is difficult
-      terrain.</p><p>@Template[line|distance:5]{Wall Section, 5 feet}</p><p
-      data-visibility="gm"><a data-action="build" class="rc-wall">Build
-      Walls</a> <a data-action="demolish" class="rc-wall">Demolish
-      Walls</a></p><hr><p><strong>Heightened (+2)</strong> The Hit Points of
-      each section of the wall increase by 15.</p>
+      terrain.</p><p>@Template[line|distance:5]{Wall Section, 5
+      feet}</p><hr><p><strong>Heightened (+2)</strong> The Hit Points of each
+      section of the wall increase by 15.</p>
   rules: []
   slug: wall-of-stone
   _migration:

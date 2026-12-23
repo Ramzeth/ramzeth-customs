@@ -100,7 +100,8 @@ the damage of each creature starting its turn in it is posted the same way,
 and the GM can rust a metal creature, growing the cloud.
 
 The cast cards of the three zone spells keep only the burst's button
-(`scripts/lib/cast-card.js`): no one saves as they are cast.
+(`scripts/lib/cast-card.js`): no one saves as they are cast. The same file
+draws the GM's buttons on the cards of Wall of Stone and Sliding Blocks.
 
 `scripts/spells/wall-of-force.js` turns a line drawn out between two points
 into one wall that stops movement and a single token along its whole length,

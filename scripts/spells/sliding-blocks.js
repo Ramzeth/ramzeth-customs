@@ -18,6 +18,7 @@
 import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { attach } from "../lib/attach.js";
+import { gmCastButtons } from "../lib/cast-card.js";
 import { playSound } from "../lib/effects.js";
 import { handlePlacement, placedCell, squarePlacement, squareTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
@@ -64,6 +65,7 @@ export function registerSlidingBlocks() {
     castOf: (token) => (token.getFlag(MOD, "slidingBlock") ? token.flags[MOD] : null)
   });
   document.addEventListener("click", onButtonClick);
+  gmCastButtons("sliding-blocks", { className: "rc-blocks", buttons: { clear: "Remove Blocks" } });
   handlePlacement(SLUG, {
     shape: (data) => squareTemplate(data, { color: BLOCK_COLOR }),
     limit: (data) => Math.max(0,
@@ -337,8 +339,9 @@ function onButtonClick(event) {
     return;
   }
 
-  // The button learns its casting from the card it is drawn in. It renders
-  // on the item sheet too, where there is no card and nothing to do.
+  // The button learns its casting from the card it is drawn in. A spell
+  // copied from the compendium while the button was in its description shows
+  // it on its sheet too, where there is no card and nothing to do.
   const messageId = button.closest("[data-message-id]")?.dataset.messageId;
   if (!messageId) {
     ui.notifications.warn("Кнопка вне чат-карточки — каст не определить.");

@@ -23,22 +23,13 @@ import { playSound } from "../lib/effects.js";
 import { handlePlacement, placedCell, squarePlacement, squareTemplate } from "../lib/region-placement.js";
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
 import { registerSpellDuration, SPELL_ENDING } from "../lib/spell-duration.js";
+import { WALL_HEIGHT, wallHeight, wallHeightActive } from "../lib/wall-height.js";
 
 const SLUG = "origin:item:slug:sliding-blocks";
 const NAME = "Sliding Blocks";
 const ICON = "systems/pf2e/icons/spells/hologram-cube.webp";
 const BLOCK_COLOR = "#8a7a5c";
 const DURATION_MINUTES = 10;
-
-// Levitation needs walls with a height, which core v14 does not have. With
-// the Wall Height module the block's walls span exactly the block's own
-// height and rise with its token; without it they stand at every elevation,
-// and a raised block still stops everything beneath it.
-const WALL_HEIGHT = "wall-height";
-
-function wallHeightActive() {
-  return game.modules.get(WALL_HEIGHT)?.active ?? false;
-}
 
 // Up to six 5-foot cubes per casting. Each has AC 10, Hardness 10 and 40 Hit
 // Points; heightening by two ranks adds 10, so only whole steps of two count.
@@ -138,10 +129,12 @@ async function buildBlock(region) {
 //
 // The dungeon's own walls are two-way and stop the block like anything else.
 //
-// range, when given, is the block's vertical extent in scene distance units.
-// lib/attach.js reads it from the walls and keeps it relative to the token's
-// elevation from then on.
-function cubeWalls({ x, y, width: w, height: h }, range = null) {
+// Levitation needs walls with a height (lib/wall-height.js): the block's span
+// exactly its own, given in flags. lib/attach.js reads it from the walls and
+// keeps it relative to the token's elevation from then on. Without the Wall
+// Height module they stand at every elevation, and a raised block still stops
+// everything beneath it.
+function cubeWalls({ x, y, width: w, height: h }, flags) {
   const edges = [
     [x, y, x + w, y],
     [x + w, y, x + w, y + h],
@@ -150,7 +143,6 @@ function cubeWalls({ x, y, width: w, height: h }, range = null) {
   ];
   const NONE = CONST.WALL_SENSE_TYPES.NONE;
   const NORMAL = CONST.WALL_SENSE_TYPES.NORMAL;
-  const height = () => (range ? { flags: { [WALL_HEIGHT]: { ...range } } } : {});
 
   return edges.flatMap((c) => [
     {
@@ -158,14 +150,14 @@ function cubeWalls({ x, y, width: w, height: h }, range = null) {
       move: CONST.WALL_MOVEMENT_TYPES.NORMAL,
       sight: NONE, light: NONE, sound: NONE,
       dir: CONST.WALL_DIRECTIONS.LEFT,
-      ...height()
+      flags
     },
     {
       c,
       move: CONST.WALL_MOVEMENT_TYPES.NONE,
       sight: NORMAL, light: NORMAL, sound: NORMAL,
       dir: CONST.WALL_DIRECTIONS.RIGHT,
-      ...height()
+      flags
     }
   ]);
 }
@@ -177,12 +169,11 @@ async function createBlock(scene, messageId, centre, origin) {
   const caster = origin?.actor ? await fromUuid(origin.actor) : null;
   const actor = await ensureBlockActor(messageId, origin, caster);
   const size = scene.grid.size;
-  const levitates = wallHeightActive();
 
   // A block is one square tall. Wall Height reads a token's own height from
   // this flag; without it the block would count as a creature of default
   // height when lines of sight are traced against it.
-  const heightFlags = levitates
+  const heightFlags = wallHeightActive()
     ? { [WALL_HEIGHT]: { tokenHeight: scene.grid.distance } }
     : {};
 
@@ -209,11 +200,11 @@ async function createBlock(scene, messageId, centre, origin) {
   // something other than the corner. Vertically they run from the token's
   // elevation to one square above it.
   const c = token.getCenterPoint();
-  const range = levitates
-    ? { bottom: c.elevation, top: c.elevation + scene.grid.distance }
-    : null;
   await attach(token, {
-    walls: cubeWalls({ x: c.x - size / 2, y: c.y - size / 2, width: size, height: size }, range)
+    walls: cubeWalls(
+      { x: c.x - size / 2, y: c.y - size / 2, width: size, height: size },
+      wallHeight(c.elevation, c.elevation + scene.grid.distance)
+    )
   });
 
   // The spell's origin on the effect is what PF2e Auto Action Tracker looks

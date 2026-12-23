@@ -17,6 +17,7 @@ a spell does is already there.
 | A blast going off when the damage is rolled from the card | `damage-burst.js` |
 | Placing templates: squares, lines, runs of them | `region-placement.js` |
 | Walls and lights following a token | `attach.js` |
+| Walls with a height (the Wall Height module) | `wall-height.js` |
 | Actors the spell creates | `spell-actors.js` |
 | A cast card keeping only the template's button; the GM's own buttons on a cast card, whoever cast it | `cast-card.js` |
 | A region's look and sound | `region-video.js`, `region-shader.js`, `region-sound.js` |

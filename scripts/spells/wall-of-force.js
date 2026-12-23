@@ -38,6 +38,7 @@ import { handlePlacement, linePlacement, lineTemplate } from "../lib/region-plac
 import { spellActorFolder, spellActorOwnership } from "../lib/spell-actors.js";
 import { registerSpellDuration } from "../lib/spell-duration.js";
 import { registerTokenShape, turnedBox } from "../lib/token-shape.js";
+import { wallHeight } from "../lib/wall-height.js";
 
 const SLUG = "origin:item:slug:wall-of-force";
 const NAME = "Wall of Force";
@@ -71,10 +72,6 @@ const TOKEN_THICKNESS = 0.5;
 // pixels to a 200-pixel square. The token's picture is squeezed to it across,
 // while the token keeps its width for clicking.
 const BAR_THICKNESS = 0.125;
-
-// With the Wall Height module, walls have a height; without it they stand at
-// every elevation.
-const WALL_HEIGHT = "wall-height";
 
 let duration = null;
 
@@ -218,9 +215,6 @@ async function raiseWall(scene, castId, a, b, origin) {
   // One wall along the line that stops movement only, attached to the token
   // so that it goes when the token does.
   const NONE = CONST.WALL_SENSE_TYPES.NONE;
-  const height = game.modules.get(WALL_HEIGHT)?.active
-    ? { [WALL_HEIGHT]: { bottom: 0, top: HEIGHT_FEET } }
-    : {};
   await attach(token, {
     walls: [{
       c: [a.x, a.y, b.x, b.y],
@@ -228,7 +222,7 @@ async function raiseWall(scene, castId, a, b, origin) {
       sight: NONE,
       light: NONE,
       sound: NONE,
-      flags: { ...height, [MOD]: { castId, wallOfForce: true } }
+      flags: { ...wallHeight(0, HEIGHT_FEET), [MOD]: { castId, wallOfForce: true } }
     }]
   });
 

@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   module now draws them on the GM's screen (`scripts/lib/cast-card.js`), on
   cards already in the chat too, and the descriptions no longer hold them.
   Spells already on a character work as they are.
+- Wall of Stone: with Wall Height, its walls are 20 feet high, as the spell
+  says, and no longer reach without end up and down. Walls already standing
+  keep the height they were built with. The height of every spell's walls is
+  now given in one place (`scripts/lib/wall-height.js`).
 
 ## [1.7.0] - 2026-12-05
 

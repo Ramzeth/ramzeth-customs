@@ -9,7 +9,8 @@ go over the module's own socket, so after installing or updating to a version
 that first uses it, relaunch the world once.
 [Wall Height](https://foundryvtt.com/packages/wall-height) is recommended:
 walls have no height in core v14, and without it a levitated Sliding Block
-still stops everything beneath it. With
+still stops everything beneath it, and the 20-foot Wall of Stone and Wall of
+Force stop what flies over them. With
 [Dice So Nice](https://foundryvtt.com/packages/dice-so-nice), a fireball waits
 for its damage dice to land before it goes off. With
 [PF2e Auto Action Tracker](https://foundryvtt.com/packages/pf2e-auto-action-tracker),

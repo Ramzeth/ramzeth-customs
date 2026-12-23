@@ -16,13 +16,11 @@
 // Nothing attached so far needs to turn with its token.
 
 import { MOD } from "../const.js";
+import { WALL_HEIGHT } from "./wall-height.js";
 
-// Walls have no height in core v14; the Wall Height module stores one in
-// these flags, in scene distance units, with -Infinity and Infinity meaning
-// unbounded. A wall is lifted with its anchor only if both ends are finite:
-// an unbounded wall stands at every elevation and has nothing to move.
-const WALL_HEIGHT = "wall-height";
-
+// A wall is lifted with its anchor only if both ends of its height
+// (lib/wall-height.js) are finite: an unbounded wall stands at every
+// elevation and has nothing to move.
 function wallRange(data) {
   const { bottom, top } = data.flags?.[WALL_HEIGHT] ?? {};
   return Number.isFinite(bottom) && Number.isFinite(top) ? { bottom, top } : null;

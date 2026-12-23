@@ -17,6 +17,7 @@ import { playSound } from "../lib/effects.js";
 import { lineEndpoints } from "../lib/region-geometry.js";
 import { handlePlacement } from "../lib/region-placement.js";
 import { spellActorFolder } from "../lib/spell-actors.js";
+import { wallHeight } from "../lib/wall-height.js";
 
 const SLUG = "origin:item:slug:wall-of-stone";
 const STONE_COLOR = "#6b6b6b";
@@ -68,6 +69,10 @@ const RUBBLE_BEHAVIOURS = [{
 // the @Template link in the description, so the number of sections is derived
 // from it rather than hardcoded.
 const MAX_WALL_FEET = 120;
+
+// The wall is 20 feet high, from the ground up: with the Wall Height module,
+// what flies above it passes and sees over it.
+const HEIGHT_FEET = 20;
 
 // Each section has AC 10, Hardness 14 and 50 Hit Points, and is immune to
 // critical hits and to precision damage. Heightening by two ranks adds 15 Hit
@@ -458,7 +463,12 @@ function stoneOutline(a, b) {
 // far side crosses two and is stopped. Nothing walks through any of them.
 function stoneWall(c, flags) {
   const { LIMITED } = CONST.WALL_SENSE_TYPES;
-  return { c, sight: LIMITED, light: LIMITED, sound: LIMITED, move: CONST.WALL_MOVEMENT_TYPES.NORMAL, flags };
+  return {
+    c,
+    sight: LIMITED, light: LIMITED, sound: LIMITED,
+    move: CONST.WALL_MOVEMENT_TYPES.NORMAL,
+    flags: { ...flags, ...wallHeight(0, HEIGHT_FEET) }
+  };
 }
 
 // Commits the draft: every section standing right now becomes a rectangle of

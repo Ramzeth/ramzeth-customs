@@ -34,7 +34,7 @@
           {
               "id": "wall-height",
               "type": "module",
-              "reason": "Gives the walls of Sliding Blocks a height, so a levitated block can be passed beneath."
+              "reason": "Gives the walls of spells a height, so a levitated Sliding Block can be passed beneath and a Wall of Stone or Wall of Force flown over."
           },
           {
               "id": "dice-so-nice",

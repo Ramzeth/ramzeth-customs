@@ -9,6 +9,7 @@ import { registerRegionEvents } from "./lib/region-events.js";
 import { registerRegionPlacement } from "./lib/region-placement.js";
 import { registerSpellActors } from "./lib/spell-actors.js";
 import { registerAwakenEntropy } from "./spells/awaken-entropy.js";
+import { registerCorrosiveMuck } from "./spells/corrosive-muck.js";
 import { registerDetectMagic } from "./spells/detect-magic.js";
 import { registerEmberDoppelganger } from "./spells/ember-doppelganger.js";
 import { registerFireball } from "./spells/fireball.js";
@@ -45,6 +46,7 @@ Hooks.once("init", () => {
     api.awakenEntropy = registerAwakenEntropy();
     api.wallOfForce = registerWallOfForce();
     api.rustCloud = registerRustCloud();
+    api.corrosiveMuck = registerCorrosiveMuck();
     registerTelekineticProjectile();
     registerDetectMagic();
   }

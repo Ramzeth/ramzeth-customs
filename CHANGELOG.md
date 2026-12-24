@@ -21,6 +21,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ASSETS/Sounds/Oneshots/Magic/detect_magic_sonar.wav`.
 - A shader played once over a token's emanation, for everyone
   (`scripts/lib/emanation-shader.js`).
+- Corrosive Muck: the system's spell leaves its pools on the map for its
+  minute. A click on "10-foot bursts" in the card places them one after
+  another — two at rank 5, three at 7, four at 9 — and a click once they are
+  all there moves them, the oldest first. Each lands with a splash and lies
+  under the tokens as bubbling acid, no two alike, sizzling quietly for the
+  whole table; pools that overlap run together into one. They are greater
+  difficult terrain, which PF2e's ruler counts for whoever walks through. A
+  creature that starts its turn in a pool, or enters one on its own turn, gets
+  a card with the 8d6 acid damage, its basic Reflex save for PF2e Toolbelt and
+  the 1d6 persistent damage of a critical failure, once a round however many
+  of the pools it is in. One shoved in is burnt once its turn begins there;
+  one in the air, by its token's elevation, is left alone. The spell ending
+  removes the pools.
+  Needs `ASSETS/Animations/Generic/Liquid/LiquidSplash01_Regular_Green_400x400.webm`,
+  `ASSETS/Sounds/Oneshots/Magic/acid_splash.wav` and
+  `ASSETS/Sounds/Ambient/acid_sizzle.wav`.
+
+### Changed
+
+- A spell's zone can be one of several of the same cast, strike once a round
+  rather than once a turn, and heed only a creature's own moves
+  (`scripts/lib/spell-zone.js`).
+- A region's picture can be a shader as well as a video, painting overlapping
+  regions as one: `scripts/lib/region-video.js` is now
+  `scripts/lib/region-picture.js`.
+- Several regions with the same looped sound play it once
+  (`scripts/lib/region-sound.js`): two Rust Clouds on a scene are no louder
+  than one.
 
 ## [1.8.0] - 2026-12-24
 

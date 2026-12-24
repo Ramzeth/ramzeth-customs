@@ -10,7 +10,7 @@ a spell does is already there.
 
 | What the spell needs | Where it is |
 |---|---|
-| A zone left on the map, hearing creatures entering it or beginning their turn in it | `spell-zone.js`, `region-events.js` |
+| A zone left on the map, or several a cast, hearing creatures entering it or beginning their turn in it | `spell-zone.js`, `region-events.js` |
 | What the spell leaves on the map lasting as long as the effect on its caster | `spell-duration.js` |
 | Sustaining, as PF2e Auto Action Tracker reports it | `sustain.js` |
 | A creature's damage card, with its save for PF2e Toolbelt | `damage-card.js` |
@@ -20,7 +20,9 @@ a spell does is already there.
 | Walls with a height (the Wall Height module) | `wall-height.js` |
 | Actors the spell creates | `spell-actors.js` |
 | A cast card keeping only the template's button; the GM's own buttons on a cast card, whoever cast it | `cast-card.js` |
-| A region's look and sound | `region-video.js`, `region-shader.js`, `region-sound.js` |
+| A video or a shader lying on a region, under or over the tokens | `region-picture.js` |
+| Bending or tinting the map itself in a region, tokens and all | `region-shader.js` |
+| A region's looped sound | `region-sound.js` |
 | A pulse, or anything drawn once, over a token's emanation, for everyone | `emanation-shader.js` |
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
 | One-off sounds, shaking, dazzle, fading lights | `effects.js` |

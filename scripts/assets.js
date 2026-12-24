@@ -82,6 +82,17 @@ export const ASSETS = {
     sound: "ASSETS/Sounds/Oneshots/Magic/detect_magic_sonar.wav"
   },
 
+  corrosiveMuck: {
+    // JB2A (Patreon), Generic/Liquid: green liquid bursting outward from a
+    // point, and the smoke of what it burnt.
+    splash: `${GENERIC}/Liquid/LiquidSplash01_Regular_Green_400x400.webm`,
+
+    // Made for the module: a wet splash turning to a fierce sizzle that dies
+    // down, and a quiet sizzle with the odd bubble, looped without a seam.
+    splashSound: "ASSETS/Sounds/Oneshots/Magic/acid_splash.wav",
+    sizzle: "ASSETS/Sounds/Ambient/acid_sizzle.wav"
+  },
+
   awakenEntropy: {
     // JB2A (Patreon), Generic/Portals: a portal seen from above — a dark
     // core in a glowing violet ring with flares round its edge — looped.

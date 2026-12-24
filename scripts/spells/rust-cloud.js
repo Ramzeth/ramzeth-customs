@@ -20,7 +20,7 @@
 // own:
 //
 // - A cloud of rust hangs over the tokens, half see-through
-//   (lib/region-video.js), and a wind howls for everyone as long as it lasts
+//   (lib/region-picture.js), and a wind howls for everyone as long as it lasts
 //   (lib/region-sound.js).
 // - With PF2e Visioner, the zone carries its concealment behavior, by which
 //   whoever sees across the cloud's edge, into it or out of it, sees a
@@ -39,8 +39,8 @@ import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { areaOnlyCastCard } from "../lib/cast-card.js";
 import { postDamageCard } from "../lib/damage-card.js";
+import { registerRegionPicture } from "../lib/region-picture.js";
 import { registerRegionSound } from "../lib/region-sound.js";
-import { registerRegionVideo } from "../lib/region-video.js";
 import { registerSpellZone } from "../lib/spell-zone.js";
 
 const SPELL_SLUG = "rust-cloud";
@@ -81,7 +81,7 @@ export function registerRustCloud() {
     make: () => ({ behaviors: concealment() }),
     on: { tokenTurnStart: strike }
   });
-  registerRegionVideo({ test: isCloud, src: ASSETS.rustCloud.cloud, share: CLOUD_SHARE, opacity: CLOUD_OPACITY, layer: "above" });
+  registerRegionPicture({ test: isCloud, src: ASSETS.rustCloud.cloud, share: CLOUD_SHARE, opacity: CLOUD_OPACITY, layer: "above" });
   registerRegionSound({ test: isCloud, src: ASSETS.rustCloud.sound, volume: SOUND_VOLUME });
   areaOnlyCastCard(SPELL_SLUG);
   Hooks.on("renderChatMessageHTML", markRusted);

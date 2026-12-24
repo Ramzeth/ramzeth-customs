@@ -23,7 +23,7 @@
 //   below, drawn by lib/region-shader.js), more with each step the spell
 //   grows. On the ground in it lies a portal of violet energy round a dark
 //   core, the spell's own picture — JB2A's, drawn under the tokens by
-//   lib/region-video.js — its ring at the zone's edge, growing with it.
+//   lib/region-picture.js — its ring at the zone's edge, growing with it.
 // - Each creature it touches gets a card for the caster's owners and the GM,
 //   with a button that rolls the damage — the caster's to roll, as for any of
 //   their spells. The roll is posted as a PF2e damage message whose target is
@@ -40,8 +40,8 @@ import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { areaOnlyCastCard } from "../lib/cast-card.js";
 import { postDamageCard } from "../lib/damage-card.js";
+import { registerRegionPicture } from "../lib/region-picture.js";
 import { registerRegionShader } from "../lib/region-shader.js";
-import { registerRegionVideo } from "../lib/region-video.js";
 import { registerSpellZone, turnKey } from "../lib/spell-zone.js";
 import { onSustain } from "../lib/sustain.js";
 
@@ -188,7 +188,7 @@ export function registerAwakenEntropy() {
     uniforms: { ...ENTROPY_LOOK, stage: 0 },
     uniformsFor: (region) => ({ stage: fieldOf(region)?.stage ?? 0 })
   });
-  registerRegionVideo({ test: isField, src: ASSETS.awakenEntropy.portal, share: PORTAL_RING, opacity: PORTAL_OPACITY });
+  registerRegionPicture({ test: isField, src: ASSETS.awakenEntropy.portal, share: PORTAL_RING, opacity: PORTAL_OPACITY });
   onSustain(SPELL_SLUG, sustained);
   areaOnlyCastCard(SPELL_SLUG);
   Hooks.on("canvasReady", sweepOldPortals);
@@ -297,7 +297,7 @@ async function grow(region) {
 // Portals an earlier version of the module played as persistent Sequencer
 // effects, named after their zones, are ended on the scene the active GM
 // loads: Sequencer's effects below the tokens erase the tokens' borders, bars
-// and names over them, and the portal is now drawn by lib/region-video.js.
+// and names over them, and the portal is now drawn by lib/region-picture.js.
 function sweepOldPortals() {
   if (game.user !== game.users.activeGM || !canvas.scene || !globalThis.Sequencer) return;
   for (const effect of Sequencer.EffectManager.getEffects({ sceneId: canvas.scene.id })) {

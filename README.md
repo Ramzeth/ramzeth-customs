@@ -73,11 +73,12 @@ one-way walls that follow it when it is dragged or levitated.
 the chat card, at the template placed from that card, growing with every rank
 from 3 to 10.
 
-Stagnate Time, Awaken Entropy and Rust Cloud leave a zone on the map, all
-alike (`scripts/lib/spell-zone.js`): the placed burst is swapped for a hidden
-region tied to the caster's effect, which hears creatures entering it or
-beginning their turn in it through Foundry's region events and the module's
-own region behavior (`scripts/lib/region-events.js`), once a turn at most.
+Stagnate Time, Awaken Entropy, Rust Cloud and Corrosive Muck leave zones on
+the map, all alike (`scripts/lib/spell-zone.js`): the placed burst is swapped
+for a hidden region tied to the caster's effect, which hears creatures
+entering it or beginning their turn in it through Foundry's region events and
+the module's own region behavior (`scripts/lib/region-events.js`), once a turn
+or a round at most.
 Each spell says only what its zone looks like and does:
 
 `scripts/spells/stagnate-time.js`: the map visibly bends inside the field
@@ -100,7 +101,14 @@ looped sound (`scripts/lib/region-sound.js`) and PF2e Visioner's concealment,
 the damage of each creature starting its turn in it is posted the same way,
 and the GM can rust a metal creature, growing the cloud.
 
-The cast cards of the three zone spells keep only the burst's button
+`scripts/spells/corrosive-muck.js`: two pools or more, by the spell's rank,
+placed one after another by one click. Each lies under the tokens as bubbling
+acid painted by a shader, those that overlap running together
+(`scripts/lib/region-picture.js`, which also draws the cloud's and the
+entropy's videos), is greater difficult terrain, and its damage is posted the
+same way, once a round for all the pools of a cast.
+
+The cast cards of the four zone spells keep only the burst's button
 (`scripts/lib/cast-card.js`): no one saves as they are cast. The same file
 draws the GM's buttons on the cards of Wall of Stone and Sliding Blocks.
 

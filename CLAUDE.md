@@ -21,6 +21,7 @@ a spell does is already there.
 | Actors the spell creates | `spell-actors.js` |
 | A cast card keeping only the template's button; the GM's own buttons on a cast card, whoever cast it | `cast-card.js` |
 | A region's look and sound | `region-video.js`, `region-shader.js`, `region-sound.js` |
+| A pulse, or anything drawn once, over a token's emanation, for everyone | `emanation-shader.js` |
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
 | One-off sounds, shaking, dazzle, fading lights | `effects.js` |
 | Acting each time a spell is cast, or its attack rolled | `spell-cast.js` |

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Detect Magic: casting the system's spell sends out a sonar pulse, seen and
+  heard by the whole table. A ring of light leaves the caster with a ping,
+  crosses the 30-foot emanation, bending the map as it passes, and lights up
+  the emanation's edge; a fainter ring comes back with the echo. A faint
+  glowing field with a bright edge then stays over the emanation, fading by
+  itself 18 seconds after the cast, so that the GM can see what lies in it.
+  All of it keeps the emanation's own shape, for a caster of any size, glows
+  in the dark, stays under the fog, and looks the same whether there is magic
+  about or not. A caster hidden from the players sends out none. Needs
+  `ASSETS/Sounds/Oneshots/Magic/detect_magic_sonar.wav`.
+- A shader played once over a token's emanation, for everyone
+  (`scripts/lib/emanation-shader.js`).
+
 ## [1.8.0] - 2026-12-24
 
 ### Added

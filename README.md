@@ -125,6 +125,13 @@ through `scripts/lib/dice-landed.js`): energy gathers at the caster, a shot crac
 to the target (`scripts/lib/jb2a-ranged.js`, shared with the fireball's
 bolt), timed to the spell's own sound.
 
+`scripts/spells/detect-magic.js` sends out a sonar pulse as the spell is cast:
+a ring of light crosses the 30-foot emanation, bending the map, and a fainter
+one comes back with the echo (`scripts/lib/emanation-shader.js`, which draws a
+shader once over a token's emanation, for everyone). A faint field stays over
+the emanation for a while, for the GM to see what lies in it. It shows the
+same whether there is magic about or not.
+
 Actors that spells create live in the "Ramzeth Customs" folder and are
 deleted with their last token (`scripts/lib/spell-actors.js`).
 

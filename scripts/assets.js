@@ -76,6 +76,12 @@ export const ASSETS = {
     ]
   },
 
+  detectMagic: {
+    // Made for the module: a sonar ping with a low thump under it, a glint
+    // at 1.2 s and the ping's faint echo at 2.2 s, in a long reverb.
+    sound: "ASSETS/Sounds/Oneshots/Magic/detect_magic_sonar.wav"
+  },
+
   awakenEntropy: {
     // JB2A (Patreon), Generic/Portals: a portal seen from above — a dark
     // core in a glowing violet ring with flares round its edge — looped.

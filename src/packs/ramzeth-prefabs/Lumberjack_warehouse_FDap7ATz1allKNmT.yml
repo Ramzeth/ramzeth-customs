@@ -623,7 +623,7 @@ flags:
         - documentName: AmbientSound
           data:
             name: Ambient Sound
-            path: ASSETS/Sounds/ambient/firesources/torch/Torch_Fire_1.mp3
+            path: ASSETS/Sounds/Ambient/firesources/torch/Torch_Fire_1.mp3
             levels:
               - defaultLevel0000
             x: 2530
@@ -657,7 +657,7 @@ flags:
         - documentName: AmbientSound
           data:
             name: Ambient Sound
-            path: ASSETS/Sounds/ambient/firesources/torch/Torch_Fire_1.mp3
+            path: ASSETS/Sounds/Ambient/firesources/torch/Torch_Fire_1.mp3
             levels:
               - defaultLevel0000
             x: 2167
@@ -691,7 +691,7 @@ flags:
         - documentName: AmbientSound
           data:
             name: Ambient Sound
-            path: ASSETS/Sounds/ambient/firesources/torch/Torch_Fire_1.mp3
+            path: ASSETS/Sounds/Ambient/firesources/torch/Torch_Fire_1.mp3
             levels:
               - defaultLevel0000
             x: 3014

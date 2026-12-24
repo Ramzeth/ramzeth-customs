@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   says, and no longer reach without end up and down. Walls already standing
   keep the height they were built with. The height of every spell's walls is
   now given in one place (`scripts/lib/wall-height.js`).
+- Prefabs: the fires of Lumber_bunkhouse, Lumberjack_warehouse and
+  Stables_poor_1 are heard again. Their sounds were looked for in
+  `ASSETS/Sounds/ambient`, and the folder is `Ambient`: the server tells the
+  two apart.
 
 ## [1.7.0] - 2026-12-05
 

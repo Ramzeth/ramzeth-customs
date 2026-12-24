@@ -927,7 +927,7 @@ flags:
         - documentName: AmbientSound
           data:
             name: Torch
-            path: ASSETS/Sounds/ambient/firesources/fireplace/open-fire-002.ogg
+            path: ASSETS/Sounds/Ambient/firesources/fireplace/open-fire-002.ogg
             levels:
               - defaultLevel0000
             x: 4100

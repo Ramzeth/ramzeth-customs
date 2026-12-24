@@ -3175,7 +3175,7 @@ flags:
             x: 4550
             'y': 1400
             name: Stove
-            path: ASSETS/Sounds/ambient/firesources/stove/Fire_stove_metal.mp3
+            path: ASSETS/Sounds/Ambient/firesources/stove/Fire_stove_metal.mp3
             levels:
               - defaultLevel0000
             flags:

@@ -142,7 +142,8 @@ the emanation for a while, for the GM to see what lies in it. It shows the
 same whether there is magic about or not.
 
 `scripts/weapons/whip.js` cracks a whip on every Strike made with one, by the
-same `scripts/lib/item-use.js`.
+same `scripts/lib/item-use.js`, and on a critical hit plays a march with a hat
+over the attacker's token, the whip cracking on its strongest beat.
 
 Actors that spells create live in the "Ramzeth Customs" folder and are
 deleted with their last token (`scripts/lib/spell-actors.js`).

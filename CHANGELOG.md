@@ -40,8 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Whip: every Strike with a whip cracks it for the whole table, as its attack
   roll shows in the chat — with Dice So Nice, once the die has landed — hit
   or miss. A whip with runes or a name of its own counts, and so does an
-  NPC's; a reroll, a Trip or a Disarm does not. Needs
-  `ASSETS/Sounds/Oneshots/Weapons/whip.mp3`.
+  NPC's; a reroll, a Trip or a Disarm does not. A critical hit, a reroll's
+  too, strikes up a few seconds of an adventurer's march while the whip is
+  swung round, to crack on its strongest beat; a fedora hovers over the
+  attacker's token, drops onto it with the crack and sways to the music.
+  Needs `ASSETS/Sounds/Oneshots/Weapons/whip.mp3`,
+  `ASSETS/Sounds/Oneshots/Weapons/whip_crit.wav` and
+  `ASSETS/Images/Effects/fedora.webp`.
 
 ### Changed
 

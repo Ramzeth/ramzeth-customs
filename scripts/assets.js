@@ -98,7 +98,17 @@ export const ASSETS = {
 
   whip: {
     // A swish, and the crack a third of a second in.
-    crack: "ASSETS/Sounds/Oneshots/Weapons/whip.mp3"
+    crack: "ASSETS/Sounds/Oneshots/Weapons/whip.mp3",
+
+    // One phrase of an adventurer's march, just under eight seconds, fading
+    // out on its last note, and over it the whip of the file above: swung
+    // round faster and faster, and cracked on the march's strongest beat,
+    // 2435 ms in. One file, so that the two are never apart.
+    critical: "ASSETS/Sounds/Oneshots/Weapons/whip_crit.wav",
+
+    // A brown fedora seen from the side, cut out, with a soft shadow of its
+    // own, 555 by 415 pixels.
+    hat: "ASSETS/Images/Effects/fedora.webp"
   },
 
   awakenEntropy: {

@@ -15,7 +15,8 @@
 //
 // An attack is seen and heard as its roll shows in the chat — with Dice So
 // Nice, once the die has landed (lib/dice-landed.js). A reroll — a hero
-// point, say — is the same attack again, and does nothing.
+// point, say — is the same attack again, and does nothing, unless asked for:
+// it can still turn a miss into a hit.
 //
 // Runs once, on the client of whoever cast or rolled, which is where the
 // targets were picked. What it plays has to reach everyone: playSound
@@ -28,28 +29,35 @@ import { whenDiceLanded } from "./dice-landed.js";
 const CAST = "origin:action:slug:cast-a-spell";
 const ATTACK_TYPES = ["attack-roll", "spell-attack-roll"];
 
-// What is acted on: { moment, options, handler }, the moment one of "cast",
-// "attack" and "strike", and the options roll options any one of which tells
-// the item.
+// What is acted on: { moment, options, rerolls, handler }, the moment one of
+// "cast", "attack" and "strike", and the options roll options any one of
+// which tells the item.
 const uses = [];
 
 let hooked = false;
 
-// slug: the spell's, as PF2e has it. handler({ message, caster, target }):
-// caster, the token it was cast from, and target, the token its attack was
-// rolled against — each a TokenDocument, or null.
-export function onSpellCast(slug, handler, { on = "cast" } = {}) {
-  register({ moment: on, options: [`origin:item:slug:${slug}`], handler });
+// slug: the spell's, as PF2e has it. rerolls: whether its attack's rerolls
+// are told of too. handler({ message, caster, target, outcome, isReroll }):
+//
+//   caster    the token it was cast from, a TokenDocument, or null
+//   target    the token its attack was rolled against, likewise
+//   outcome   how the attack came out, as PF2e has it: "criticalSuccess",
+//             "success", "failure", "criticalFailure", or null when it was
+//             rolled against no one
+//   isReroll  whether the attack was rolled anew
+export function onSpellCast(slug, handler, { on = "cast", rerolls = false } = {}) {
+  register({ moment: on, options: [`origin:item:slug:${slug}`], rerolls, handler });
 }
 
 // base: the weapon's base item, as PF2e has it — "longsword" — so a weapon
 // with runes, a name of its own or a special material counts as well. An
 // NPC's attack made by hand has no base item, and is known by its name.
-// handler as above, the caster being the token that strikes.
-export function onStrike(base, handler) {
+// rerolls and handler as above, the caster being the token that strikes.
+export function onStrike(base, handler, { rerolls = false } = {}) {
   register({
     moment: "strike",
     options: [`origin:item:base:${base}`, `origin:item:slug:${base}`],
+    rerolls,
     handler
   });
 }
@@ -66,7 +74,7 @@ function momentOf(flags) {
   const context = flags?.context;
   const cast = (flags?.origin?.rollOptions ?? []).includes(CAST);
   if (!context || context.type === "spell-cast") return cast ? "cast" : null;
-  if (!ATTACK_TYPES.includes(context.type) || context.isReroll) return null;
+  if (!ATTACK_TYPES.includes(context.type)) return null;
   return context.action === "strike" ? "strike" : "attack";
 }
 
@@ -77,9 +85,16 @@ function onMessage(message) {
   if (!moment) return;
   const rollOptions = flags.origin?.rollOptions ?? [];
   const use = uses.find((u) => u.moment === moment && u.options.some((o) => rollOptions.includes(o)));
-  if (!use) return;
+  const isReroll = !!flags.context?.isReroll;
+  if (!use || (isReroll && !use.rerolls)) return;
   // Who acted and at whom is read now, before the user can target anew.
-  const act = { message, caster: casterOf(message), target: targetOf(flags) };
+  const act = {
+    message,
+    caster: casterOf(message),
+    target: targetOf(flags),
+    outcome: flags.context?.outcome ?? null,
+    isReroll
+  };
   whenDiceLanded(message, () => {
     Promise.resolve()
       .then(() => use.handler(act))

@@ -16,7 +16,7 @@
 import { ASSETS } from "../assets.js";
 import { playSound, preloadSounds } from "../lib/effects.js";
 import { playEmanation, registerEmanationShader } from "../lib/emanation-shader.js";
-import { onSpellCast } from "../lib/spell-cast.js";
+import { onSpellCast } from "../lib/item-use.js";
 
 const SLUG = "detect-magic";
 const FEET = 30;

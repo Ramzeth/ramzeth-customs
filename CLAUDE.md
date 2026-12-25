@@ -26,7 +26,7 @@ a spell does is already there.
 | A pulse, or anything drawn once, over a token's emanation, for everyone | `emanation-shader.js` |
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
 | One-off sounds, shaking, dazzle, fading lights | `effects.js` |
-| Acting each time a spell is cast, or its attack rolled | `spell-cast.js` |
+| Acting each time a spell is cast, its attack rolled, or a weapon strikes | `item-use.js` |
 | Waiting for a roll's dice to land (Dice So Nice) | `dice-landed.js` |
 | JB2A's bolts and shots: the file for the distance, stretched between two points | `jb2a-ranged.js` |
 

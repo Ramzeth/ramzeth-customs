@@ -22,7 +22,7 @@
 //   by lib/region-picture.js): bubbling acid with a fizzing edge, no two
 //   pools alike. Those that overlap run together into one, whichever cast
 //   they are of; each cast's still burn by themselves. A pool splashes down
-//   as it is placed, and sizzles quietly for everyone while it lasts
+//   as it is placed, and bubbles quietly for everyone while it lasts
 //   (lib/region-sound.js).
 // - Being on the ground, it does not touch who is above it: a creature in the
 //   air, by its token's elevation, is neither slowed nor burnt.
@@ -74,7 +74,9 @@ const TERRAIN = [
 const SPLASH_SHARE = 0.9;
 const SPLASH_HUE = -35;
 const SPLASH_VOLUME = 0.45;
-const SIZZLE_VOLUME = 0.25;
+
+// The recording is a quiet one: at this it is still a background.
+const BUBBLING_VOLUME = 0.75;
 const POOL_FADE_IN_MS = 250;
 
 // The pool: a surface of slow swells and bubbles lit from the upper left,
@@ -240,7 +242,7 @@ export function registerCorrosiveMuck() {
     }
   });
   registerRegionPicture({ test: isPool, fragment: MUCK_SHADER, fadeInMs: POOL_FADE_IN_MS });
-  registerRegionSound({ test: isPool, src: ASSETS.corrosiveMuck.sizzle, volume: SIZZLE_VOLUME });
+  registerRegionSound({ test: isPool, src: ASSETS.corrosiveMuck.bubbling, volume: BUBBLING_VOLUME });
   areaOnlyCastCard(SPELL_SLUG);
   Hooks.on("createRegion", splash);
   Hooks.once("ready", preload);
@@ -273,8 +275,8 @@ function terrain() {
 }
 
 function preload() {
-  const { splash: src, splashSound, sizzle } = ASSETS.corrosiveMuck;
-  preloadSounds([splashSound, sizzle]);
+  const { splash: src, splashSound, bubbling } = ASSETS.corrosiveMuck;
+  preloadSounds([splashSound, bubbling]);
   Promise.resolve(Sequencer.Preloader.preload([src])).catch(report);
 }
 

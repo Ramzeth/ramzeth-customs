@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   minute. A click on "10-foot bursts" in the card places them one after
   another — two at rank 5, three at 7, four at 9 — and a click once they are
   all there moves them, the oldest first. Each lands with a splash and lies
-  under the tokens as bubbling acid, no two alike, sizzling quietly for the
+  under the tokens as bubbling acid, no two alike, bubbling quietly for the
   whole table; pools that overlap run together into one. They are greater
   difficult terrain, which PF2e's ruler counts for whoever walks through. A
   creature that starts its turn in a pool, or enters one on its own turn, gets
@@ -36,10 +36,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removes the pools.
   Needs `ASSETS/Animations/Generic/Liquid/LiquidSplash01_Regular_Green_400x400.webm`,
   `ASSETS/Sounds/Oneshots/Magic/acid_splash.wav` and
-  `ASSETS/Sounds/Ambient/acid_sizzle.wav`.
+  `ASSETS/Sounds/Ambient/acid_with_bubbles.wav`.
+- Whip: every Strike with a whip cracks it for the whole table, as its attack
+  roll shows in the chat — with Dice So Nice, once the die has landed — hit
+  or miss. A whip with runes or a name of its own counts, and so does an
+  NPC's; a reroll, a Trip or a Disarm does not. Needs
+  `ASSETS/Sounds/Oneshots/Weapons/whip.mp3`.
 
 ### Changed
 
+- Acting on a spell's cast or attack now covers weapons' Strikes as well:
+  `scripts/lib/spell-cast.js` is now `scripts/lib/item-use.js`.
 - A spell's zone can be one of several of the same cast, strike once a round
   rather than once a turn, and heed only a creature's own moves
   (`scripts/lib/spell-zone.js`).

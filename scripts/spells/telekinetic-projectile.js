@@ -1,17 +1,17 @@
 // Telekinetic Projectile (PF2e, cantrip).
 //
 // The system's own spell, used as it is. The projectile flies as its attack
-// roll shows in the chat (lib/spell-cast.js), and the whole table sees and hears it: energy
-// gathers at the caster's token for a moment, then a shot cracks across to
-// the target and flashes on it — a gauss rifle rather than a thrown stone —
-// to a sound of its own. With no target, only the charge is seen; cast from
-// off the map, only the sound is heard.
+// roll shows in the chat (lib/item-use.js), and the whole table sees and
+// hears it: energy gathers at the caster's token for a moment, then a shot
+// cracks across to the target and flashes on it — a gauss rifle rather than a
+// thrown stone — to a sound of its own. With no target, only the charge is
+// seen; cast from off the map, only the sound is heard.
 
 import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { playSound, preloadSounds } from "../lib/effects.js";
+import { onSpellCast } from "../lib/item-use.js";
 import { feetBetween, nearest, rangedTemplate } from "../lib/jb2a-ranged.js";
-import { onSpellCast } from "../lib/spell-cast.js";
 
 // Everything is timed from the start of the sound, measured on the files.
 //

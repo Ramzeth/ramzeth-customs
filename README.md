@@ -60,6 +60,7 @@ scripts/main.js                 wiring only
 scripts/const.js                the module id
 scripts/lib/                    reusable helpers, spell-agnostic
 scripts/spells/<slug>.js        one file per automated spell
+scripts/weapons/<base>.js       one file per weapon with something of its own
 ```
 
 `scripts/spells/wall-of-stone.js` narrows the placed template to a thin stone
@@ -127,9 +128,9 @@ on its caster, alike for all of them (`scripts/lib/spell-duration.js`): the
 effect ending removes it, and its going removes the effect.
 
 `scripts/spells/telekinetic-projectile.js` fires the spell like a gauss rifle
-each time its attack roll shows in the chat (`scripts/lib/spell-cast.js`,
-which can also act as a spell is cast, and waits for Dice So Nice's dice
-through `scripts/lib/dice-landed.js`): energy gathers at the caster, a shot cracks across
+each time its attack roll shows in the chat (`scripts/lib/item-use.js`,
+which can also act as a spell is cast or a weapon strikes, and waits for Dice
+So Nice's dice through `scripts/lib/dice-landed.js`): energy gathers at the caster, a shot cracks across
 to the target (`scripts/lib/jb2a-ranged.js`, shared with the fireball's
 bolt), timed to the spell's own sound.
 
@@ -139,6 +140,9 @@ one comes back with the echo (`scripts/lib/emanation-shader.js`, which draws a
 shader once over a token's emanation, for everyone). A faint field stays over
 the emanation for a while, for the GM to see what lies in it. It shows the
 same whether there is magic about or not.
+
+`scripts/weapons/whip.js` cracks a whip on every Strike made with one, by the
+same `scripts/lib/item-use.js`.
 
 Actors that spells create live in the "Ramzeth Customs" folder and are
 deleted with their last token (`scripts/lib/spell-actors.js`).

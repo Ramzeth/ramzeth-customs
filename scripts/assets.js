@@ -88,9 +88,17 @@ export const ASSETS = {
     splash: `${GENERIC}/Liquid/LiquidSplash01_Regular_Green_400x400.webm`,
 
     // Made for the module: a wet splash turning to a fierce sizzle that dies
-    // down, and a quiet sizzle with the odd bubble, looped without a seam.
+    // down.
     splashSound: "ASSETS/Sounds/Oneshots/Magic/acid_splash.wav",
-    sizzle: "ASSETS/Sounds/Ambient/acid_sizzle.wav"
+
+    // Acid bubbling away, looped. Cut from acid_with_bubbles_ambient.mp3,
+    // which fades out at its end: the end runs into the beginning instead.
+    bubbling: "ASSETS/Sounds/Ambient/acid_with_bubbles.wav"
+  },
+
+  whip: {
+    // A swish, and the crack a third of a second in.
+    crack: "ASSETS/Sounds/Oneshots/Weapons/whip.mp3"
   },
 
   awakenEntropy: {

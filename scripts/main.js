@@ -20,6 +20,7 @@ import { registerStagnateTime } from "./spells/stagnate-time.js";
 import { registerTelekineticProjectile } from "./spells/telekinetic-projectile.js";
 import { registerWallOfForce } from "./spells/wall-of-force.js";
 import { registerWallOfStone } from "./spells/wall-of-stone.js";
+import { registerWhip } from "./weapons/whip.js";
 
 Hooks.once("init", () => {
   // Infrastructure knows nothing about any game system, so it is always on.
@@ -31,9 +32,9 @@ Hooks.once("init", () => {
     attach: registerAttach()
   };
 
-  // Spell automation is PF2e-specific. The compendiums are not, so the system
-  // is checked here instead of being declared in module.json, which would tie
-  // the whole module — prefabs and sounds included — to one system.
+  // Spells and weapons are PF2e-specific. The compendiums are not, so the
+  // system is checked here instead of being declared in module.json, which
+  // would tie the whole module — prefabs and sounds included — to one system.
   if (game.system.id === "pf2e") {
     registerRegionPlacement();
     registerDamageCards();
@@ -49,6 +50,7 @@ Hooks.once("init", () => {
     api.corrosiveMuck = registerCorrosiveMuck();
     registerTelekineticProjectile();
     registerDetectMagic();
+    registerWhip();
   }
 
   Hooks.once("ready", () => {

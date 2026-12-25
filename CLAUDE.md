@@ -25,10 +25,12 @@ a spell does is already there.
 | A region's looped sound | `region-sound.js` |
 | A pulse, or anything drawn once, over a token's emanation, for everyone | `emanation-shader.js` |
 | A token's look and shape | `token-shader.js`, `token-shape.js` |
-| One-off sounds, shaking, dazzle, fading lights | `effects.js` |
+| Sounds, animations, light and shaking that keep time with each other, whoever lags — never Sequencer's `delay()`, which only the playing client counts | `timeline.js` |
+| A sound by itself; shaking, dazzle and fading lights for a timeline | `effects.js` |
 | Acting each time a spell is cast, its attack rolled, or a weapon strikes | `item-use.js` |
 | Waiting for a roll's dice to land (Dice So Nice) | `dice-landed.js` |
 | JB2A's bolts and shots: the file for the distance, stretched between two points | `jb2a-ranged.js` |
+| A whip, a rope or any cord moving over the tokens, for everyone | `cord.js` |
 
 - When a second spell needs something one spell does by itself, move it into
   `scripts/lib/` and switch the first spell to it in the same change. No
@@ -61,4 +63,5 @@ Sounds play for everyone alike, without a place on the map: no
 one set of speakers, shown through a user with no tokens, and Foundry plays a
 placed sound only for users with a selected token near it — a placed sound
 goes silent there. One-off sounds go through `playSound` in
-`scripts/lib/effects.js`, looped ones through `scripts/lib/region-sound.js`.
+`scripts/lib/effects.js`, those timed to an animation through
+`scripts/lib/timeline.js`, looped ones through `scripts/lib/region-sound.js`.

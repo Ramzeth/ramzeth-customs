@@ -134,6 +134,11 @@ So Nice's dice through `scripts/lib/dice-landed.js`): energy gathers at the cast
 to the target (`scripts/lib/jb2a-ranged.js`, shared with the fireball's
 bolt), timed to the spell's own sound.
 
+Its sound and animations, and the fireball's, are kept together by
+`scripts/lib/timeline.js`: every client gets the whole show in one message and
+plays it for itself by the server's clock, so a client that lags, the GM's
+included, holds up no other, and catches up with the sound by itself.
+
 `scripts/spells/detect-magic.js` sends out a sonar pulse as the spell is cast:
 a ring of light crosses the 30-foot emanation, bending the map, and a fainter
 one comes back with the echo (`scripts/lib/emanation-shader.js`, which draws a
@@ -143,7 +148,9 @@ same whether there is magic about or not.
 
 `scripts/weapons/whip.js` cracks a whip on every Strike made with one, by the
 same `scripts/lib/item-use.js`, and on a critical hit plays a march with a hat
-over the attacker's token, the whip cracking on its strongest beat.
+over the attacker's token, the whip cracking on its strongest beat. The whip
+itself is drawn as it swings by `scripts/lib/cord.js`, which draws any cord
+moving over the tokens, given the line it lies along at each moment.
 
 Actors that spells create live in the "Ramzeth Customs" folder and are
 deleted with their last token (`scripts/lib/spell-actors.js`).

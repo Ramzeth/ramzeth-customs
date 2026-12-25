@@ -44,9 +44,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   too, strikes up a few seconds of an adventurer's march while the whip is
   swung round, to crack on its strongest beat; a fedora hovers over the
   attacker's token, drops onto it with the crack and sways to the music.
+  The whip itself is seen as well: it comes round from behind the attacker and
+  cracks on the target, beside it on a miss, or before the attacker with no
+  target; on a critical hit it is first whirled overhead (`scripts/lib/cord.js`).
   Needs `ASSETS/Sounds/Oneshots/Weapons/whip.mp3`,
   `ASSETS/Sounds/Oneshots/Weapons/whip_crit.wav` and
   `ASSETS/Images/Effects/fedora.webp`.
+
+### Fixed
+
+- Fireball and Telekinetic Projectile fell out of step with their sound when
+  the GM's client, or the caster's, lagged: it alone counted the animations'
+  delays, and the other screens showed each only when told. Every client now
+  gets the whole show at once and plays it for itself by the server's clock
+  (`scripts/lib/timeline.js`). A client that freezes joins in again where the
+  sound is by then, and holds up no one else. It starts a quarter of a second
+  later than before, for the message to arrive.
+- Fireball: the bolt's own small blast went on under the explosion, for
+  seconds when thrown at close range. The bolt now fades as it lands.
+- Fireball: at ranks 3 to 5 the blast was cut short before its light went out.
+- Fireball: users viewing another scene are no longer dazzled by it.
 
 ### Changed
 

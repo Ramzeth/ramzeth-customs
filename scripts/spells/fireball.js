@@ -8,8 +8,9 @@
 // Placing the burst template only marks where. The fireball goes off when its
 // damage is rolled from the spell's card, once Dice So Nice's dice have
 // landed (lib/damage-burst.js), so the table sees the dice, then the blast,
-// then rolls its saves. Only the active GM plays it, and Sequencer shows it to
-// everyone.
+// then rolls its saves. Only the active GM sets it off, and every client plays
+// it for itself, on the timeline all of them share (lib/timeline.js), so that
+// the fire keeps to its sound whoever lags.
 //
 // The fireball is drawn in eight steps, one for each rank from 3 to 10, each
 // a step up from the one before: the fire runs from orange to a blinding
@@ -35,9 +36,11 @@
 import { ASSETS } from "../assets.js";
 import { MOD } from "../const.js";
 import { registerDamageBurst } from "../lib/damage-burst.js";
-import { dazzle, fadeLight, playSound, preloadSounds, shakeUsers } from "../lib/effects.js";
+import { cssColour, dazzle, fadingLight, lightAt, preloadSounds, shake } from "../lib/effects.js";
 import { feetBetween, nearest, rangedTemplate } from "../lib/jb2a-ranged.js";
+import { playTimeline, registerTimeline } from "../lib/timeline.js";
 
+const ID = "fireball";
 const SLUG = "origin:item:slug:fireball";
 const BASE_RANK = 3;
 
@@ -65,7 +68,7 @@ const BEAD_END_MS = 2030;
 // the whole whoosh is its flight, and the blast blossoms where it lands. Its
 // arrival in each file, measured frame by frame (30 fps): the head reaches
 // the end of the path at arriveMs. The file goes on with a small blast of
-// its own there, which the fireball's replaces, so it is cut on landing.
+// its own there, which the fireball's replaces, so it fades as it lands.
 const BOLTS = [
   { feet: 5, arriveMs: 170 },
   { feet: 15, arriveMs: 320 },
@@ -132,6 +135,7 @@ const AFTERGLOW_SPREAD = 1.6;
 // sweeps out to 95% of the frame by 0.75 s and is gone by 1.1 s. It starts
 // with the bang.
 const RING_REACH = 0.95;
+const RING_GONE_MS = 1100;
 
 // The ground files are loops with no start or end of their own, so they fade
 // in and out: in as the fire above them starts to cool, out a while after it
@@ -153,7 +157,7 @@ const GROUND_FADE_OUT_MS = 1500;
 // to the server to appear, so it is put up a moment ahead of the strike.
 //
 // It lasts as long as the fire does and follows it down smoothly, each client
-// easing its own copy of the light (see fadeLight): full size at the strike,
+// easing its own copy of the light (see fadingLight): full size at the strike,
 // smaller as the blast cools, and once only the ground is left burning,
 // smaller again and the orange of embers, down to nothing as the last of
 // the ground goes out. Its attenuation is at the top of Foundry's range, so
@@ -333,6 +337,7 @@ const RANKS = [
 // The step to play is taken from the damage rolled; from the rank cast only
 // if the roll has no total to read.
 export function registerFireball() {
+  registerTimeline(ID, layOut);
   registerDamageBurst(SLUG, {
     onPlaced: preloadFireball,
     fire: (shot) => fire({
@@ -391,29 +396,43 @@ function boltFor(feet) {
   return { src, arriveMs };
 }
 
-function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+// When everything happens, in ms from the start of the show. The bead shows at
+// the caster's hand first, in silence; at streakMs the bolt is launched, and
+// the sound starts on it with the whoosh. strikeMs is the bang, as long after
+// the whoosh as the sound has it, and the bolt lands on it: the screen
+// flashes, the light flares and the view shakes. revealMs is when the
+// fireball bursts out of the flash, with its shockwave — at the strike itself
+// where the rank does not dazzle — and everything the fire leaves follows
+// from there: blastMs is when its file starts for that, coolMs when the blast
+// starts to cool, fireOutMs when the fire above the ground is out, and endMs
+// when the ground is out too. The explosion's speed changes with the rank,
+// and its burst-out with it. Cast from off the map there is no flight, and
+// the strike comes as soon as the explosion can reach it.
+function timesOf(step, launched) {
+  const sound = SOUNDS[step.sound.file];
+  const { rate, ms } = step.blast;
+  const popMs = EXPLOSION_POP_MS / rate;
+  const streakMs = BEAD_SHOWN_MS;
+  const strikeMs = launched ? streakMs + (sound.bangMs - sound.launchMs) : popMs;
+  const revealMs = strikeMs + (step.dazzle ? step.dazzle.holdMs + step.dazzle.fadeMs * DAZZLE_REVEAL : 0);
+  const blastMs = revealMs - popMs;
+  const blastEndMs = blastMs + (ms || EXPLOSION_GONE_MS / rate);
+  const coolMs = blastMs + EXPLOSION_COOLING_MS / rate;
+  const afterglowEndMs = step.afterglowMs ? coolMs + step.afterglowMs : 0;
+  const fireOutMs = Math.max(blastEndMs, afterglowEndMs);
+  const endMs = fireOutMs + (step.ground?.lingerMs ?? 0);
+  return { streakMs, strikeMs, revealMs, blastMs, blastEndMs, coolMs, fireOutMs, endMs };
 }
 
-function cssColour(colour) {
-  return `#${colour.toString(16).padStart(6, "0")}`;
-}
-
-// The rank's light, from the bead to the last of the fire. The times are from
-// the start of the sequence: streakMs when the bead streaks off, strikeMs the
-// bang, coolMs when the blast starts to cool, fireOutMs when the fire above
-// the ground is out, and endMs when the ground is out too — the same as
-// fireOutMs where there is no ground. from is the caster's hand, or null
-// when cast from off the map: then there is no bead, and the light goes up
-// at the strike already at full. Gives up quietly if someone deletes the
-// light first.
-async function flashLight({ scene, centre, radius }, step, from, { streakMs, strikeMs, coolMs, fireOutMs, endMs }) {
+// The moments of the rank's light, from the bead to the last of the fire.
+// from is the caster's hand, or null when cast from off the map: then there
+// is no bead, and the light goes up at the strike already at full.
+function lightMoments({ scene, centre, radius, from }, step, { streakMs, strikeMs, coolMs, fireOutMs, endMs }) {
   const { flash } = step;
   const bright = radius / scene.grid.size * scene.grid.distance + flash.feet;
   const dim = bright + flash.feet;
   const colour = flash.color ?? step.colour.glow?.color ?? 0xffffff;
 
-  // Every moment of the light, in sequence time.
   const bead = (ms, at) =>
     ({ atMs: ms, x: at.x, y: at.y, ...BEAD_LIGHT, color: colour, luminosity: 0.5 });
   const fire = (ms, scale, color = colour, luminosity = flash.luminosity) =>
@@ -432,31 +451,30 @@ async function flashLight({ scene, centre, radius }, step, from, { streakMs, str
   } else {
     moments.push(fire(endMs, 0));
   }
+  return moments;
+}
 
-  const start = Date.now();
-  const until = (atMs) => wait(start + atMs - Date.now());
-
-  const first = moments[0];
-  await until(first.atMs - FLASH_LEAD_MS);
+// The light itself, put up and taken away by the active GM. It carries the id
+// of the show, by which every client finds it and moves it along. A GM that
+// lags puts it up late, but as it should be by then. Gives up quietly if
+// someone deletes the light first.
+async function flashLight(show, scene, step, moments) {
+  await show.at(moments[0].atMs - FLASH_LEAD_MS);
+  const { x, y, bright, dim, color, luminosity } = lightAt(moments, show.now());
   const [light] = await scene.createEmbeddedDocuments("AmbientLight", [{
-    x: first.x,
-    y: first.y,
+    x,
+    y,
     config: {
-      bright: first.bright,
-      dim: first.dim,
-      color: cssColour(first.color),
-      alpha: flash.alpha,
-      luminosity: first.luminosity,
+      bright,
+      dim,
+      color: cssColour(color),
+      alpha: step.flash.alpha,
+      luminosity,
       attenuation: FLASH_ATTENUATION
     },
-    flags: { [MOD]: { flash: true } }
+    flags: { [MOD]: { flash: show.run } }
   }]);
-
-  // Counted from now that the light is up.
-  const now = Date.now() - start;
-  fadeLight(light, moments.map((m) => ({ ...m, atMs: Math.max(m.atMs - now, 0) })));
-
-  await until(endMs);
+  await show.at(moments.at(-1).atMs);
   if (scene.lights.has(light.id)) await light.delete();
 }
 
@@ -502,146 +520,160 @@ function fire(shot) {
 // bolt is launched from: the token from, or else the caster's token, found
 // from actor (uuid) and tokenId.
 export async function playFireball(shot) {
-  const grid = shot.scene.grid;
-  const { centre, radius } = shot;
-  const diameterSquares = (2 * radius) / grid.size;
-  const step = stepFor(shot.rank);
+  const { scene, centre, radius, rank } = shot;
   const caster = shot.from ?? await casterToken(shot);
-  const size = diameterSquares * step.blast.cover / EXPLOSION_DISC;
-
-  const seq = new Sequence();
-
-  // Everything is added without waiting, so it all starts together, and each
-  // part is held back to its own moment. The bead shows at the caster's hand
-  // first, in silence; at streakMs the bolt is launched, and the sound starts
-  // on it with the whoosh. strikeMs is the bang, as long after the whoosh as
-  // the sound has it, and the bolt lands on it: the screen flashes, the light
-  // flares and the view shakes. revealMs is when
-  // the fireball bursts out of the flash, with its shockwave — at the strike
-  // itself where the rank does not dazzle — and everything the fire leaves
-  // follows from there. The explosion's speed changes with the rank, and its
-  // burst-out with it. Cast from off the map there is no flight, and the
-  // strike comes as soon as the explosion can reach it.
-  const sound = SOUNDS[step.sound.file];
-  const rate = step.blast.rate;
-  const popMs = EXPLOSION_POP_MS / rate;
-  const streakMs = BEAD_SHOWN_MS;
-  const strikeMs = caster ? streakMs + (sound.bangMs - sound.launchMs) : popMs;
-  const revealMs = strikeMs + (step.dazzle ? step.dazzle.holdMs + step.dazzle.fadeMs * DAZZLE_REVEAL : 0);
-  const blastMs = revealMs - popMs;
-  const coolMs = blastMs + EXPLOSION_COOLING_MS / rate;
-  const blastEndMs = blastMs + (step.blast.ms || EXPLOSION_GONE_MS / rate);
-  const afterglowEndMs = step.afterglowMs ? coolMs + step.afterglowMs : 0;
-  const fireOutMs = Math.max(blastEndMs, afterglowEndMs);
-  const endMs = fireOutMs + (step.ground?.lingerMs ?? 0);
-
   const from = caster?.getCenterPoint() ?? null;
-  if (from) {
-    const feet = feetBetween(shot.scene, from, centre);
-    const colour = { ...step.colour, glow: { ...BEAM_GLOW, ...step.colour.glow, color: step.colour.glow?.color ?? step.flash.color } };
+  const show = playTimeline(ID, scene, {
+    centre: { x: centre.x, y: centre.y },
+    radius,
+    rank,
+    from: from && { x: from.x, y: from.y },
+    turns: [Math.random() * 360, Math.random() * 360]
+  });
+  const step = stepFor(rank);
+  await flashLight(show, scene, step, lightMoments({ scene, centre, radius, from }, step, timesOf(step, !!from)));
+}
 
-    // The bead, growing at the hand until it is launched.
-    paint(seq.effect(), colour)
-      .file(nearest(ASSETS.fireball.beams, feet).src)
-      .startTime(BEAD_END_MS - streakMs)
-      .endTime(BEAD_END_MS)
-      .fadeOut(BOLT_FADE_MS)
+// The parts of a fireball, for lib/timeline.js: what it is played with above.
+// turns: which way round the blast and the ground lie, in degrees.
+function layOut(shot) {
+  const { scene, centre, radius, from, turns, run } = shot;
+  const step = stepFor(shot.rank);
+  const times = timesOf(step, !!from);
+  const { streakMs, strikeMs, revealMs, blastMs, blastEndMs, coolMs, endMs } = times;
+  const diameterSquares = (2 * radius) / scene.grid.size;
+  const size = diameterSquares * step.blast.cover / EXPLOSION_DISC;
+  const parts = [];
+
+  // The sound, begun so that the bang in it falls on the strike: with the
+  // whoosh, where there is a flight.
+  const sound = SOUNDS[step.sound.file];
+  const soundFrom = (from ? sound.launchMs : sound.bangMs) - SOUND_PREROLL_MS;
+  const playable = sound.lengthMs - sound.bangMs;
+  const rumbleMs = step.sound.rumbleMs ? Math.min(step.sound.rumbleMs, playable) : playable;
+  parts.push({
+    sound: sound.src,
+    volume: step.sound.volume,
+    atMs: strikeMs - (sound.bangMs - soundFrom),
+    fromMs: soundFrom,
+    lengthMs: sound.bangMs - soundFrom + rumbleMs,
+    fadeOutMs: rumbleMs < playable ? Math.min(SOUND_FADE_MS, rumbleMs / 2) : 0
+  });
+
+  if (from) {
+    const feet = feetBetween(scene, from, centre);
+    const colour = { ...step.colour, glow: { ...BEAM_GLOW, ...step.colour.glow, color: step.colour.glow?.color ?? step.flash.color } };
+    const alongPath = (effect) => paint(effect, colour)
       .atLocation(from)
       .stretchTo(centre)
       .template(BEAM_TEMPLATE)
       .aboveLighting();
+
+    // The bead, growing at the hand until it is launched.
+    parts.push({
+      video: nearest(ASSETS.fireball.beams, feet).src,
+      atMs: 0,
+      endMs: streakMs,
+      fromMs: BEAD_END_MS - streakMs,
+      fadeOutMs: BOLT_FADE_MS,
+      draw: alongPath
+    });
 
     // The bolt, flying the whole whoosh and landing on the bang.
     const bolt = boltFor(feet);
-    paint(seq.effect(), colour)
-      .file(bolt.src)
-      .delay(streakMs)
-      .playbackRate(bolt.arriveMs / (strikeMs - streakMs))
-      .endTime(bolt.arriveMs)
-      .fadeOut(BOLT_FADE_MS)
-      .atLocation(from)
-      .stretchTo(centre)
-      .template(BEAM_TEMPLATE)
-      .aboveLighting();
+    parts.push({
+      video: bolt.src,
+      atMs: streakMs,
+      endMs: strikeMs + BOLT_FADE_MS,
+      rate: bolt.arriveMs / (strikeMs - streakMs),
+      fadeOutMs: BOLT_FADE_MS,
+      draw: alongPath
+    });
   }
 
-  const users = shakeUsers();
-  if (step.shake && users.length) {
-    seq.canvasPan()
-      .delay(strikeMs)
-      .shake({ ...step.shake, fadeOutDuration: step.shake.duration / 2, rotation: false })
-      .forUsers(users);
+  if (step.shake) {
+    parts.push({ atMs: strikeMs, endMs: strikeMs + step.shake.duration, run: (late) => shake(step.shake, late) });
   }
+  if (step.dazzle) {
+    const { holdMs, fadeMs } = step.dazzle;
+    parts.push({ atMs: strikeMs, endMs: strikeMs + holdMs + fadeMs, run: (late) => dazzle(step.dazzle, late) });
+  }
+
+  // The light the active GM has put up for this fireball (flashLight).
+  const moments = lightMoments(shot, step, times);
+  let light = null;
+  const find = () => (light ??= scene.lights.find((l) => l.getFlag(MOD, "flash") === run));
+  parts.push({ atMs: moments[0].atMs, endMs, each: fadingLight(find, moments) });
 
   if (step.ring) {
-    paint(seq.effect(), step.ring.colour)
-      .file(ASSETS.fireball.shockwave)
-      .delay(revealMs)
-      .atLocation(centre)
-      .size(diameterSquares * step.ring.cover / RING_REACH, { gridUnits: true })
-      .opacity(step.ring.opacity)
-      .zIndex(0)
-      .aboveLighting();
+    parts.push({
+      video: ASSETS.fireball.shockwave,
+      atMs: revealMs,
+      endMs: revealMs + RING_GONE_MS,
+      opacity: step.ring.opacity,
+      draw: (effect) => paint(effect, step.ring.colour)
+        .atLocation(centre)
+        .size(diameterSquares * step.ring.cover / RING_REACH, { gridUnits: true })
+        .zIndex(0)
+        .aboveLighting()
+    });
   }
 
-  const blast = paint(seq.effect(), step.colour)
-    .file(ASSETS.fireball.explosion)
-    .delay(blastMs)
-    .atLocation(centre)
-    .size(size, { gridUnits: true })
-    .playbackRate(rate)
-    .randomRotation()
-    .zIndex(1)
-    .aboveLighting();
-  if (step.blast.ms) blast.duration(step.blast.ms).fadeOut(BLAST_FADE_MS);
-
-  if (step.afterglowMs) {
-    paint(seq.effect(), step.colour)
-      .file(ASSETS.fireball.afterglow)
-      .delay(coolMs)
+  parts.push({
+    video: ASSETS.fireball.explosion,
+    atMs: blastMs,
+    endMs: blastEndMs,
+    rate: step.blast.rate,
+    fadeOutMs: step.blast.ms ? BLAST_FADE_MS : 0,
+    draw: (effect) => paint(effect, step.colour)
       .atLocation(centre)
       .size(size, { gridUnits: true })
-      .duration(step.afterglowMs)
-      .fadeIn(AFTERGLOW_IN_MS)
-      .fadeOut(step.afterglowMs - AFTERGLOW_IN_MS)
-      .scaleOut(AFTERGLOW_SPREAD, step.afterglowMs - AFTERGLOW_IN_MS, { ease: "easeOutCubic" })
-      .belowTokens()
-      .zIndex(1);
+      .rotate(turns[0])
+      .zIndex(1)
+      .aboveLighting()
+  });
+
+  if (step.afterglowMs) {
+    const spreadMs = step.afterglowMs - AFTERGLOW_IN_MS;
+    parts.push({
+      video: ASSETS.fireball.afterglow,
+      loop: true,
+      atMs: coolMs,
+      endMs: coolMs + step.afterglowMs,
+      fadeInMs: AFTERGLOW_IN_MS,
+      fadeOutMs: spreadMs,
+      scale: (ms) => {
+        const left = 1 - Math.max(ms - AFTERGLOW_IN_MS, 0) / spreadMs;
+        return 1 + (AFTERGLOW_SPREAD - 1) * (1 - left ** 3);
+      },
+      draw: (effect) => paint(effect, step.colour)
+        .atLocation(centre)
+        .size(size, { gridUnits: true })
+        .belowTokens()
+        .zIndex(1)
+    });
   }
 
   // The ground glows from when the fire above it starts to cool until a while
   // after it is out.
   if (step.ground) {
     const ground = GROUND[step.ground.file];
-    seq.effect()
-      .file(ground.src)
-      .delay(coolMs)
-      .atLocation(centre)
-      .size(diameterSquares * step.ground.cover / ground.reach, { gridUnits: true })
-      .duration(endMs - coolMs)
-      .fadeIn(GROUND_FADE_IN_MS)
-      .fadeOut(GROUND_FADE_OUT_MS)
-      .randomRotation()
-      .belowTokens()
-      .zIndex(0);
+    parts.push({
+      video: ground.src,
+      loop: true,
+      atMs: coolMs,
+      endMs,
+      fadeInMs: GROUND_FADE_IN_MS,
+      fadeOutMs: GROUND_FADE_OUT_MS,
+      draw: (effect) => effect
+        .atLocation(centre)
+        .size(diameterSquares * step.ground.cover / ground.reach, { gridUnits: true })
+        .rotate(turns[1])
+        .belowTokens()
+        .zIndex(0)
+    });
   }
-
-  // The sound, held back so that the bang in it falls on the strike — no
-  // wait at all when it starts with the whoosh.
-  const soundFrom = (caster ? sound.launchMs : sound.bangMs) - SOUND_PREROLL_MS;
-  const playable = sound.lengthMs - sound.bangMs;
-  const rumbleMs = step.sound.rumbleMs ? Math.min(step.sound.rumbleMs, playable) : playable;
-  playSound(sound.src, {
-    volume: step.sound.volume,
-    startMs: soundFrom,
-    durationMs: sound.bangMs - soundFrom + rumbleMs,
-    fadeOutMs: rumbleMs < playable ? Math.min(SOUND_FADE_MS, rumbleMs / 2) : 0,
-    delayMs: strikeMs - (sound.bangMs - soundFrom)
-  });
-
-  flashLight(shot, step, from, { streakMs, strikeMs, coolMs, fireOutMs, endMs }).catch(report);
-  if (step.dazzle) dazzle({ ...step.dazzle, delayMs: strikeMs });
-  await seq.play();
+  return parts;
 }
 
 function report(err) {

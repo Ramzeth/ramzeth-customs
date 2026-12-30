@@ -18,6 +18,7 @@ import { registerRustCloud } from "./spells/rust-cloud.js";
 import { registerSlidingBlocks } from "./spells/sliding-blocks.js";
 import { registerStagnateTime } from "./spells/stagnate-time.js";
 import { registerTelekineticProjectile } from "./spells/telekinetic-projectile.js";
+import { registerTemporalDistortion } from "./spells/temporal-distortion.js";
 import { registerWallOfForce } from "./spells/wall-of-force.js";
 import { registerWallOfStone } from "./spells/wall-of-stone.js";
 import { registerWhip } from "./weapons/whip.js";
@@ -50,6 +51,7 @@ Hooks.once("init", () => {
     api.corrosiveMuck = registerCorrosiveMuck();
     registerTelekineticProjectile();
     registerDetectMagic();
+    registerTemporalDistortion();
     registerWhip();
   }
 

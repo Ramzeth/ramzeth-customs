@@ -82,6 +82,17 @@ export const ASSETS = {
     sound: "ASSETS/Sounds/Oneshots/Magic/detect_magic_sonar.wav"
   },
 
+  temporalDistortion: {
+    // A pulsing noise, three seconds of it, cut from the first two of
+    // Time_Exit_-fast_noise.mp3: louder as each of three waves leaves, 292 ms
+    // apart, and as each arrives, 1022 ms later. From the third on, at 1606 ms,
+    // the sample's own rustle, dying away as the sample does.
+    sound: "ASSETS/Sounds/Oneshots/Magic/temporal_distortion.wav",
+
+    // The same with no rustle, dying away as the third arrives.
+    resisted: "ASSETS/Sounds/Oneshots/Magic/temporal_distortion_resisted.wav"
+  },
+
   corrosiveMuck: {
     // JB2A (Patreon), Generic/Liquid: green liquid bursting outward from a
     // point, and the smoke of what it burnt.

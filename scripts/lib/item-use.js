@@ -78,6 +78,12 @@ function momentOf(flags) {
   return context.action === "strike" ? "strike" : "attack";
 }
 
+// Whether a message is the card of a spell as it was cast.
+export function isCastOf(message, slug) {
+  const flags = message.flags?.pf2e;
+  return momentOf(flags) === "cast" && flags.origin.rollOptions.includes(`origin:item:slug:${slug}`);
+}
+
 function onMessage(message) {
   if (message.author?.id !== game.user.id) return;
   const flags = message.flags?.pf2e;
@@ -103,7 +109,7 @@ function onMessage(message) {
 }
 
 // The token the message is spoken by.
-function casterOf(message) {
+export function casterOf(message) {
   const { scene, token } = message.speaker ?? {};
   return game.scenes.get(scene)?.tokens.get(token) ?? null;
 }

@@ -1,6 +1,9 @@
 // What the module changes on a spell's cast card, as each client draws it.
 
+import { isCastOf } from "./item-use.js";
+
 const gmButtons = new Map();
+const rows = new Map();
 const slugs = new Set();
 
 let hooked = false;
@@ -11,8 +14,15 @@ function hook() {
   Hooks.on("renderChatMessageHTML", (message, html) => {
     if (!html.querySelector(".chat-card.item-card")) return;
     addGMButtons(message, html);
+    addRow(message, html);
     markCastCard(message, html);
   });
+}
+
+// Below the card's own buttons.
+function append(html, row) {
+  const card = html.querySelector(".chat-card.item-card");
+  (card.querySelector(".card-buttons") ?? card).append(row);
 }
 
 /* -------------------------------------------- */
@@ -49,8 +59,30 @@ function addGMButtons(message, html) {
       button.textContent = label;
       row.append(button, " ");
     }
-    const card = html.querySelector(".chat-card.item-card");
-    (card.querySelector(".card-buttons") ?? card).append(row);
+    append(html, row);
+  }
+}
+
+/* -------------------------------------------- */
+/*  A row of the spell's own                    */
+/* -------------------------------------------- */
+
+// Something of the spell's own on its card, below the buttons: a roll it asks
+// for, say, and what came of it. Only on a card of the spell being cast, not
+// of one merely sent to chat.
+//
+// slug: the spell's, as PF2e has it. draw(message): the row, as an element, or
+// null for none. Each client draws it for itself, and again whenever the
+// message changes: what it shows belongs in the message's flags.
+export function castCardRow(slug, draw) {
+  rows.set(slug, draw);
+  hook();
+}
+
+function addRow(message, html) {
+  for (const [slug, draw] of rows) {
+    const row = isCastOf(message, slug) ? draw(message) : null;
+    if (row) append(html, row);
   }
 }
 

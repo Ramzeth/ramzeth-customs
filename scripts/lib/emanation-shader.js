@@ -22,14 +22,14 @@
 //          dark, and under the fog, so it shows only where a user can see and
 //          gives nothing away.
 //   push   the map, tiles and tokens shifted away from the token, as by a
-//          wave passing under them. A filter on the canvas group that draws
-//          them, as in lib/region-shader.js.
+//          wave passing under them (lib/map-shader.js).
 //
-// Neither canvas group is covered by a public API: should a version of
-// Foundry draw them differently, the emanation may stop showing, and nothing
-// else is affected.
+// The canvas group the light is added to is not covered by a public API:
+// should a version of Foundry draw it differently, the light may stop showing,
+// and nothing else is affected.
 
 import { MOD } from "../const.js";
+import { bendMap } from "./map-shader.js";
 
 const SOCKET = `module.${MOD}`;
 
@@ -146,18 +146,15 @@ function playHere({ id, sceneId, tokenId, x, y, width, height, feet }) {
   const uniforms = { space: [width / 2 / square, height / 2 / square], radius, time: 0 };
   const now = performance.now();
   const e = {
-    id, tokenId, x, y, square,
+    id, tokenId,
     startedAt: now,
     pushedUntil: now + kind.pushMs,
     endsAt: now + kind.durationMs,
     mesh: lightMesh(kind, uniforms, square),
-    filter: new PIXI.Filter(undefined, SHARED + kind.source + PUSH,
-      { ...uniforms, toPlace: new Float32Array(9), toScreen: new Float32Array(9) }),
-    group: canvas.primary
+    push: bendMap({ x, y, square, fragment: SHARED + kind.source + PUSH, uniforms })
   };
   e.mesh.position.set(x, y);
   canvas.environment.addChild(e.mesh);
-  e.group.filters = [...(e.group.filters ?? []), e.filter];
   playing.add(e);
   update(e, e.startedAt);
   if (playing.size === 1) canvas.app.ticker.add(frame);
@@ -182,20 +179,14 @@ function update(e, now) {
   const time = (now - e.startedAt) / 1000;
   e.mesh.shader.uniforms.time = time;
   if (now >= e.pushedUntil) stopPushing(e);
-  if (!e.filter) return;
-  e.filter.uniforms.time = time;
-  // Between the screen's pixels and grid squares from the token's centre,
-  // however the view is panned, zoomed or turned.
-  const toScreen = canvas.stage.worldTransform.clone()
-    .append(new PIXI.Matrix(e.square, 0, 0, e.square, e.x, e.y));
-  e.filter.uniforms.toScreen = toScreen.toArray(true, new Float32Array(9));
-  e.filter.uniforms.toPlace = toScreen.invert().toArray(true, new Float32Array(9));
+  if (!e.push) return;
+  e.push.uniforms.time = time;
+  e.push.place();
 }
 
 function stopPushing(e) {
-  if (!e.filter) return;
-  e.group.filters = (e.group.filters ?? []).filter((f) => f !== e.filter);
-  e.filter = null;
+  e.push?.remove();
+  e.push = null;
 }
 
 function drop(e) {

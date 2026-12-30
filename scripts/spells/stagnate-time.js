@@ -15,21 +15,19 @@
 //   lib/region-shader.js).
 // - In an encounter, a creature starting its turn in the field gets a chat
 //   message, seen only by its owners and the GM, with a button that rolls its
-//   Will save against the DC. A failure or critical failure slows it, as an
-//   effect that runs out at the end of its turn — removed by PF2e then, and
-//   never by the module: both would delete it at the turn change, and the
-//   second deletion fails with an error.
+//   Will save against the DC. A failure or critical failure slows it until the
+//   end of its turn (lib/condition-effect.js).
 //
 // All of it runs on the active GM's client, except the save itself, rolled
 // by whoever presses the button for the creature they own.
 
 import { MOD } from "../const.js";
 import { areaOnlyCastCard } from "../lib/cast-card.js";
+import { giveCondition } from "../lib/condition-effect.js";
 import { registerRegionShader } from "../lib/region-shader.js";
 import { registerSpellZone } from "../lib/spell-zone.js";
 
 const ICON = "systems/pf2e/icons/spells/stagnate-time.webp";
-const SLOWED = "Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3";
 const FIELD_NAME = "Stagnate Time";
 const FIELD_COLOR = "#8fb8ff";
 
@@ -199,8 +197,7 @@ function onSaveButton(event) {
 
 // The Will save, rolled for this creature whoever has a token selected, with
 // the spell as its source so that bonuses against spells apply. A failure or
-// critical failure slows it, through an effect that grants the condition, so
-// that a slow it already has from elsewhere is left alone.
+// critical failure slows it.
 async function rollSave(actor, { dc, spell }) {
   const item = spell ? await fromUuid(spell) : null;
   const roll = await actor.saves?.will?.roll({
@@ -209,21 +206,13 @@ async function rollSave(actor, { dc, spell }) {
   });
   const degree = roll?.degreeOfSuccess;
   if (degree !== 0 && degree !== 1) return;
-  const value = degree === 0 ? 2 : 1;
-  await actor.createEmbeddedDocuments("Item", [{
-    type: "effect",
-    name: `${FIELD_NAME}: Slowed ${value}`,
+  await giveCondition(actor, {
+    condition: "slowed",
+    value: degree === 0 ? 2 : 1,
+    source: FIELD_NAME,
     img: ICON,
-    system: {
-      duration: { value: 0, unit: "rounds", expiry: "turn-end", sustained: false },
-      rules: [{
-        key: "GrantItem",
-        uuid: SLOWED,
-        inMemoryOnly: true,
-        alterations: [{ mode: "override", property: "badge-value", value }]
-      }],
-      tokenIcon: { show: false }
-    },
+    rounds: 0,
+    expiry: "turn-end",
     flags: { [MOD]: { stagnateSlowed: true } }
-  }]);
+  });
 }

@@ -146,6 +146,15 @@ shader once over a token's emanation, for everyone). A faint field stays over
 the emanation for a while, for the GM to see what lies in it. It shows the
 same whether there is magic about or not.
 
+`scripts/spells/temporal-distortion.js` puts the spell's d4 on its card, and
+once it is rolled and the creature has saved, plays the whole of it: three
+waves bend the map on their way from the caster to the creature
+(`scripts/lib/lens-waves.js`), the condition takes hold of the creature in a
+way of its own (`scripts/lib/token-shader.js`), and is put on it for as long as
+the spell says (`scripts/lib/condition-effect.js`, shared with Stagnate Time).
+The save is read from the card, with PF2e Toolbelt or without it
+(`scripts/lib/spell-saves.js`).
+
 `scripts/weapons/whip.js` cracks a whip on every Strike made with one, by the
 same `scripts/lib/item-use.js`, and on a critical hit plays a march with a hat
 over the attacker's token, the whip cracking on its strongest beat. The whip

@@ -67,12 +67,18 @@ let framed = false;
 //              scale(ms), its size against its own so many ms after it began
 //   run(late)  something done once, told how many ms late it is. Past endMs it
 //              is not done at all
-//   each(ms)   something done every frame until endMs, told the show's time
+//   each(ms)   something done every frame until endMs, told the show's time.
+//              done(), once it is over, or the scene is left partway: to clear
+//              away what each() drew
 export function registerTimeline(id, layOut) {
   kinds.set(id, layOut);
   if (kinds.size > 1) return;
   Hooks.on("createSequencerEffect", onEffect);
-  Hooks.on("canvasTearDown", () => { running.clear(); awaited.clear(); });
+  Hooks.on("canvasTearDown", () => {
+    for (const show of running) for (const part of show.left) leave(show, part);
+    running.clear();
+    awaited.clear();
+  });
   Hooks.once("ready", () => {
     game.socket.on(SOCKET, (message) => { if (message?.action === "timeline") playHere(message); });
   });
@@ -183,19 +189,32 @@ function frame() {
       } catch (err) {
         report(err);
       }
-      if (more) continue;
-      show.left.delete(part);
-      awaited.delete(part.origin);
+      if (!more) leave(show, part);
     }
     if (!show.left.size) running.delete(show);
   }
   if (running.size) nextFrame();
 }
 
+// A part that is over, or cut short. Only what has begun has anything to clear
+// away.
+function leave(show, part) {
+  show.left.delete(part);
+  awaited.delete(part.origin);
+  if (!part.begun) return;
+  try {
+    part.done?.();
+  } catch (err) {
+    report(err);
+  }
+}
+
 // These say whether there is more of the part to come.
-function act({ atMs, endMs = Infinity, run, each }, ms) {
+function act(part, ms) {
+  const { atMs, endMs = Infinity, run, each } = part;
   if (ms < atMs) return true;
   if (ms >= endMs) return false;
+  part.begun = true;
   if (run) run(ms - atMs);
   else each(ms);
   return !run;

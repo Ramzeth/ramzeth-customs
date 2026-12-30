@@ -19,12 +19,16 @@ a spell does is already there.
 | Walls and lights following a token | `attach.js` |
 | Walls with a height (the Wall Height module) | `wall-height.js` |
 | Actors the spell creates | `spell-actors.js` |
-| A cast card keeping only the template's button; the GM's own buttons on a cast card, whoever cast it | `cast-card.js` |
+| A cast card keeping only the template's button; the GM's own buttons on a cast card, whoever cast it; a row of the spell's own on it | `cast-card.js` |
+| How the saves against a cast spell came out, with PF2e Toolbelt or without | `spell-saves.js` |
+| A condition with a value, for so many rounds | `condition-effect.js` |
 | A video or a shader lying on a region, under or over the tokens | `region-picture.js` |
 | Bending or tinting the map itself in a region, tokens and all | `region-shader.js` |
 | A region's looped sound | `region-sound.js` |
 | A pulse, or anything drawn once, over a token's emanation, for everyone | `emanation-shader.js` |
-| A token's look and shape | `token-shader.js`, `token-shape.js` |
+| Waves bending the map on their way from one point to another | `lens-waves.js` |
+| Any other shader over the whole picture of the map, for a moment | `map-shader.js` |
+| A token's look, for good or for a part of a show, and its shape | `token-shader.js`, `token-shape.js` |
 | Sounds, animations, light and shaking that keep time with each other, whoever lags — never Sequencer's `delay()`, which only the playing client counts | `timeline.js` |
 | A sound by itself; shaking, dazzle and fading lights for a timeline | `effects.js` |
 | Acting each time a spell is cast, its attack rolled, or a weapon strikes | `item-use.js` |

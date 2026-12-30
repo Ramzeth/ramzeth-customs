@@ -50,6 +50,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Needs `ASSETS/Sounds/Oneshots/Weapons/whip.mp3`,
   `ASSETS/Sounds/Oneshots/Weapons/whip_crit.wav` and
   `ASSETS/Images/Effects/fedora.webp`.
+- Temporal Distortion: the system's spell has its d4 on its card, for the
+  caster and the GM, and on a 4 the choice of the condition; the d4 in its
+  text does the same. Once it is rolled and the creature has saved, in
+  whichever order, the whole table sees and hears it in one go: three waves
+  leave the caster, bending the map like a lens and shifting its colours to
+  violet and red, and come together on the creature, and as the last arrives
+  the condition takes hold of it — clumsy tears it out of step with itself,
+  enfeebled strips its strength from it, stupefied scatters it among its own
+  likenesses — over a pulsing noise that swells with each wave. The condition
+  is put on it at that moment by itself, with the value and the rounds of its
+  save. On a critical success the waves slide off, with no need of the d4. A
+  save rolled anew afterwards sets the condition right. Works with PF2e
+  Toolbelt's saves for targeted creatures, and without it with the card's own
+  Save button. A creature hidden from the players gets only the condition.
+  Needs `ASSETS/Sounds/Oneshots/Magic/temporal_distortion.wav` and
+  `ASSETS/Sounds/Oneshots/Magic/temporal_distortion_resisted.wav`.
+- For spells to share: waves bending the map between two points
+  (`scripts/lib/lens-waves.js`), a shader over the map or on a token for a part
+  of a show (`scripts/lib/map-shader.js`, `scripts/lib/token-shader.js`), the
+  saves against a cast spell (`scripts/lib/spell-saves.js`), a condition for so
+  many rounds (`scripts/lib/condition-effect.js`, taken out of Stagnate Time),
+  and a row of the spell's own on its card (`scripts/lib/cast-card.js`).
 
 ### Fixed
 

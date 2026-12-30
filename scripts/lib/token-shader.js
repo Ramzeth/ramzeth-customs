@@ -74,15 +74,55 @@ function strip(id) {
 
 function frame() {
   const time = performance.now() / 1000;
-  const scale = canvas.stage.scale.x;
   for (const s of shaded.values()) {
-    const width = s.token.w * scale;
-    const height = s.token.h * scale;
-    // The sprite sits at the token's centre, and moves with it as it walks.
-    const c = canvas.stage.worldTransform.apply(s.mesh.position);
     s.filter.uniforms.time = time;
-    s.filter.uniforms.center = [c.x, c.y];
-    s.filter.uniforms.tokenSize = [width, height];
-    s.filter.padding = Math.ceil(width * s.padding);
+    place(s.filter, s.token, s.mesh, s.padding);
   }
+}
+
+// The sprite sits at the token's centre, and moves with it as it walks.
+function place(filter, token, mesh, padding) {
+  const scale = canvas.stage.scale.x;
+  const width = token.w * scale;
+  const c = canvas.stage.worldTransform.apply(mesh.position);
+  filter.uniforms.center = [c.x, c.y];
+  filter.uniforms.tokenSize = [width, token.h * scale];
+  filter.padding = Math.ceil(width * padding);
+}
+
+/* -------------------------------------------- */
+/*  For a while                                 */
+/* -------------------------------------------- */
+
+// A shader on one token's picture for a while only: a part of a show, for
+// lib/timeline.js. It goes over any the token wears already, and nothing is
+// left of it afterwards.
+//
+// tokenId: the token, on the show's scene. atMs, endMs: when. at(ms): the
+// shader's settings so many ms after it began. fragment, uniforms and padding
+// as above; of the three it is given every frame, not the time.
+export function tokenShaderPart({ tokenId, atMs, endMs, at, fragment, uniforms = {}, padding = 0 }) {
+  let filter = null;
+  let mesh = null;
+  const takeOff = () => {
+    if (mesh?.filters) mesh.filters = mesh.filters.filter((f) => f !== filter);
+    mesh = null;
+  };
+  return {
+    atMs,
+    endMs,
+    each(ms) {
+      const token = canvas.tokens.get(tokenId);
+      // Redrawn meanwhile, it has a new sprite.
+      if (mesh !== token?.mesh) takeOff();
+      if (!token?.mesh) return;
+      filter ??= new PIXI.Filter(undefined, fragment, { ...uniforms, center: [0, 0], tokenSize: [1, 1] });
+      Object.assign(filter.uniforms, at(ms - atMs));
+      place(filter, token, token.mesh, padding);
+      if (mesh) return;
+      mesh = token.mesh;
+      mesh.filters = [...(mesh.filters ?? []), filter];
+    },
+    done: takeOff
+  };
 }

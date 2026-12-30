@@ -6,13 +6,14 @@
 }
 
 /* Controls the module puts on spells' cast cards and in chat messages (Wall of
-   Stone, Sliding Blocks, the Stagnate Time save, Rust Cloud's rusting).
-   Styled to read as buttons rather than links, since they act on the
-   scene. */
+   Stone, Sliding Blocks, the Stagnate Time save, Rust Cloud's rusting,
+   Temporal Distortion's d4). Styled to read as buttons rather than links,
+   since they act on the scene. */
 a.rc-wall,
 a.rc-blocks,
 a.rc-stagnate,
-a.rc-rust {
+a.rc-rust,
+a.rc-distortion {
   display: inline-block;
   padding: 2px 8px;
   border: 1px solid var(--color-border-dark, #7a7971);
@@ -26,9 +27,16 @@ a.rc-rust {
 a.rc-wall:hover,
 a.rc-blocks:hover,
 a.rc-stagnate:hover,
-a.rc-rust:hover {
+a.rc-rust:hover,
+a.rc-distortion:hover {
   background: rgba(0, 0, 0, 0.12);
   text-shadow: none;
+}
+
+/* Temporal Distortion's d4 on its card, and what it came to. */
+p.rc-distortion-row {
+  margin: 4px 0 0;
+  text-align: center;
 }
 
 a.rc-rust.disabled {
